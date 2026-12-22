@@ -1,0 +1,116 @@
+# Selected target journal
+
+**TARGET JOURNAL:** *Analytica Chimica Acta*
+
+| Field | Value | Verification status |
+|---|---|---|
+| **PUBLISHER** | Elsevier B.V. | Verified via Crossref journal record for ISSN 0003-2670 (publisher: "Elsevier") |
+| **ISSN** | 0003-2670 (print); 1873-4324 (electronic) | Print ISSN verified via Crossref; electronic ISSN from the journal's own record — **not independently re-verified** |
+| **JCR STATUS** | Indexed in Science Citation Index Expanded (SCIE), therefore carries a JCR Journal Impact Factor | **Not verified directly**: Clarivate JCR is subscription-only and was not reachable. Inferred from the journal's long-standing SCIE coverage and from third-party reports of a JCR Impact Factor. Treat as *probable, unverified*. |
+| **JCR QUARTILE** | Q1 in *Chemistry, Analytical* | **Not verified in JCR.** SCImago (a different database, Scopus-based, different methodology) places the journal in Q1 of its Analytical Chemistry category for 2025. The JCR quartile could not be independently verified. |
+| **JOURNAL IMPACT FACTOR** | Reported in the range 6.1–6.4 by third-party aggregators, which disagree | **Not verified.** Two aggregator values were seen (6.1 and 6.42) and they conflict; neither is Clarivate. OpenAlex reports a 2-year mean citedness of **6.14** for this source, which is a comparable but *not identical* metric and is the only figure here computed from primary bibliographic data. |
+| **JCR SUBJECT CATEGORY** | Chemistry, Analytical | Category assignment consistent across SCImago and the journal's scope; JCR listing itself not verified |
+| **VERIFIED REVIEW/DECISION TIMELINE** | Not verified. The publisher's "time to first decision" figure is on a ScienceDirect page that refused automated access. | **Unverified** |
+| **VERIFIED ACCEPTANCE TIMELINE** | **Median 66 days from receipt to acceptance** (IQR 47–89; mean 70; 57.5 % of articles ≤ 72 days; 41.0 % ≤ 60 days; 6.5 % ≤ 30 days), measured on **n = 200 research articles published in 2026**, all 200 of which carried both dates | **Measured from primary data** by `code/scripts/journal_timing.py` using publisher-deposited `received` and `accepted` dates in PubMed. Raw output: `journal_timing_2026.csv`. See caveats below. |
+| **APC** | Not verified. *Analytica Chimica Acta* is a hybrid subscription journal; publishing under the subscription model carries no charge, and an optional open-access APC applies. The current APC figure could not be retrieved (ScienceDirect refused automated access). | **Unverified** — must be checked by the authors before submission |
+| **SCOPE FIT** | Strong. The journal has a standing chemometrics/data-analysis remit and publishes method and critical-evaluation papers on multivariate calibration and model validation. | Verified by inspecting its own recent output (below) |
+| **RESEARCH FIT** | Strong — see "Evidence of research fit" | Verified |
+
+## Why this journal was selected
+
+The brief required a reputable, non-MDPI, Q1-class journal with a **final acceptance
+time under 72 days**, with higher impact factor preferred, and with genuine scope fit.
+Scope fit was treated as a hard constraint.
+
+Seventeen journals were measured for actual receipt-to-acceptance time (not time to
+first decision) and a further ~30 were screened earlier. Among journals whose scope
+genuinely covers chemometric methodology for instrumental analytical data,
+*Analytica Chimica Acta* had the **shortest measured median acceptance time**
+(66 days) combined with the **highest citation metric** (OpenAlex 2-year mean
+citedness 6.14). Its measured median is below the 72-day ceiling, and 57.5 % of its
+2026 research articles were accepted within 72 days of receipt.
+
+Two journals measured marginally comparable timings — *Analytica Chimica Acta*
+66 days and *Analytical and Bioanalytical Chemistry* 68 days — but the latter has a
+materially lower citation metric. *Archives of Toxicology* (64 days) and
+*Chemical Science* (70 days) are faster or comparable but were rejected on scope:
+neither publishes cross-validation methodology for instrumental calibration.
+
+Critically, the two journals that are *topically closest* — *Journal of Chemometrics*
+(Wiley) and *Chemometrics and Intelligent Laboratory Systems* (Elsevier) — are **not
+indexed in PubMed**, so their acceptance timelines could not be measured by this
+method at all, and *Journal of Chemometrics* has a much lower citation metric
+(OpenAlex 2-year mean citedness 2.01). *Analytica Chimica Acta* is the
+highest-metric venue that both covers the topic and permits timeline verification.
+
+## Evidence of research fit
+
+The journal published, within the last three years, work on exactly the problem class
+of this manuscript (titles retrieved from OpenAlex, filtered to this journal):
+
+- *The importance of choosing a proper validation strategy in predictive models.
+  Part 2: Recipes for (avoiding) overfitting* (2025) — 61 citations
+- *Procrustes cross-validation of multivariate regression models* (2023) — 44 citations
+- *When spectral libraries are too complex to search: Evolutionary subset selection
+  for domain-adaptive calibration* (2026)
+- *Rethinking local spectral modelling: From per-query refitting to model libraries* (2026)
+- *A systematic calibration transfer and quantification method based on principal
+  components extreme learning machine* (2025)
+- *Using tabular foundation models for robust calibration of near-infrared chemical
+  sensing data* (2026)
+- *Calibration set reduction by iterative alternating reduction of predictive variables
+  and calibration samples subsets* (2026)
+
+The first two establish that the journal actively publishes **validation-methodology**
+papers, which is precisely the category of this manuscript; the remainder establish
+that it publishes work on **calibration under domain/instrument change**, which is the
+deployment setting studied here.
+
+## Caveats on the measured acceptance timeline
+
+1. The measurement is **receipt to acceptance**, taken from publisher-deposited dates.
+   It is *not* time to first decision, *not* peer-review duration, and *not*
+   acceptance-to-publication.
+2. Only articles for which the publisher deposited both dates are counted. For this
+   journal that was 200 of 200 sampled 2026 research articles, so there is no
+   appreciable missing-data selection in this sample.
+3. If a journal resets the "received" date on resubmission of a major revision, the
+   measure **understates** the time from the author's first submission. This cannot be
+   determined from the metadata and is an acknowledged limitation.
+4. The sample is 200 articles from a single publication year and is not a random
+   sample of all submissions; rejected manuscripts are invisible to it by construction.
+5. **No acceptance-rate figure is reported anywhere in this package**, because none
+   could be verified.
+
+## Key author guidelines used
+
+Obtained from the journal's own policies as far as they could be accessed; the
+ScienceDirect guide-for-authors page refused automated retrieval, so the manuscript
+follows the general Elsevier research-paper conventions that the journal's published
+articles visibly follow. **The authors must re-check the live guide for authors before
+submission.** Specifically assumed:
+
+- Article type: **Full research paper** (the journal also publishes tutorials and reviews).
+- Structure: unnumbered or numbered sections beginning with Introduction, then
+  Materials/Theory, Results and discussion, Conclusions, followed by declarations.
+- Required declarations: CRediT author contributions, declaration of competing
+  interest, data availability statement, funding.
+- References: Elsevier numbered style.
+- Graphical abstract and highlights (3–5 bullets, ≤ 85 characters each) are expected
+  by Elsevier analytical-chemistry journals.
+- Supplementary material permitted as a separate file.
+
+## Key rejection risks
+
+1. **"This is a statistics paper, not analytical chemistry."** Mitigated by grounding
+   every claim in instrumental analytical data (NIR, VNIR, SERS, MOX sensor arrays),
+   by framing the contribution as a validation protocol for calibration transfer, and
+   by reporting results in analytical performance units.
+2. **Novelty relative to existing bias-correction methods** (nested CV, BBC-CV,
+   Tibshirani–Tibshirani). Mitigated by implementing all of them as baselines and by
+   isolating the specific regime where they fail.
+3. **Benchmark composition.** Two of four benchmarks are soil spectral libraries.
+   Mitigated by including an electronic-nose dataset and a multi-instrument SERS
+   dataset, covering four distinct shift mechanisms.
+4. **Computational budget.** Sample caps and spectral binning were applied; these are
+   documented and applied identically to every method.

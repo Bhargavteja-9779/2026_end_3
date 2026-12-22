@@ -1,0 +1,242 @@
+{
+  "gas_drift": {
+    "key": "gas_drift",
+    "n_samples": 1601,
+    "n_features": 128,
+    "task": "classification",
+    "target": "analyte_class",
+    "n_groups": 10,
+    "group_meaning": "measurement batch (10 batches spanning 36 months)",
+    "group_sizes": {
+      "1": 51,
+      "2": 143,
+      "3": 182,
+      "4": 19,
+      "5": 23,
+      "6": 265,
+      "7": 416,
+      "8": 34,
+      "9": 54,
+      "10": 414
+    },
+    "n_blocks": 1601,
+    "n_classes": 6,
+    "class_counts": {
+      "1": 305,
+      "2": 315,
+      "3": 188,
+      "4": 217,
+      "5": 344,
+      "6": 232
+    },
+    "source": {
+      "name": "UCI Gas Sensor Array Drift Dataset",
+      "url": "https://archive.ics.uci.edu/static/public/224/gas+sensor+array+drift+dataset.zip",
+      "doi": "10.24432/C5MK6M",
+      "license": "CC BY 4.0",
+      "group_meaning": "measurement batch (10 batches spanning 36 months)",
+      "task": "classification"
+    },
+    "notes": {
+      "features": "8 features x 16 MOX sensors (steady-state + EMA transients)",
+      "subsampled_to": "1601",
+      "subsample_seed": "20260101"
+    },
+    "fingerprint": "fd2e4c2235d2f192",
+    "leakage_audit": {
+      "n_samples": 1601,
+      "exact_duplicate_row_groups": 0,
+      "rows_in_duplicate_groups": 0,
+      "rows_in_cross_group_duplicate_groups": 0,
+      "blocks_straddling_groups": 0,
+      "n_blocks": 1601,
+      "median_nn_distance_within_group": 0.7296526480238728,
+      "median_nn_distance_across_groups": 2.4866286097355284,
+      "label_shift_max_abs_dev_from_pooled": 0.35847467221710055,
+      "groups_missing_at_least_one_class": 3
+    }
+  },
+  "austrian_soil": {
+    "key": "austrian_soil",
+    "n_samples": 1608,
+    "n_features": 364,
+    "task": "regression",
+    "target": "SOC",
+    "n_groups": 6,
+    "group_meaning": "sampling campaign year",
+    "group_sizes": {
+      "2016": 124,
+      "2017": 95,
+      "2019": 368,
+      "2020": 220,
+      "2021": 640,
+      "2022": 161
+    },
+    "n_blocks": 830,
+    "target_mean": 0.3199708047440675,
+    "target_sd": 0.3154506067508618,
+    "target_range": [
+      -1.6989700043360187,
+      1.6514718521990424
+    ],
+    "source": {
+      "name": "Austrian NIR Soil Spectral Library",
+      "url": "https://zenodo.org/records/17941270/files/Austrian%20NIR%20Soil%20Spectral%20Library_V4.xlsx?download=1",
+      "doi": "10.5281/zenodo.17941270",
+      "license": "CC BY 4.0",
+      "group_meaning": "sampling campaign year",
+      "task": "regression"
+    },
+    "notes": {
+      "spectral_range_nm": "680-2500 @ 1 nm",
+      "target_transform": "log10",
+      "spectral_binning_factor": "5",
+      "n_features_after_binning": "364",
+      "subsampled_to": "1608",
+      "subsample_seed": "20260101"
+    },
+    "fingerprint": "6b5eb31a342dbf65",
+    "leakage_audit": {
+      "n_samples": 1608,
+      "exact_duplicate_row_groups": 0,
+      "rows_in_duplicate_groups": 0,
+      "rows_in_cross_group_duplicate_groups": 0,
+      "blocks_straddling_groups": 57,
+      "n_blocks": 830,
+      "median_nn_distance_within_group": 1.5611191149513084,
+      "median_nn_distance_across_groups": 1.8912854203186475,
+      "target_group_mean_range": [
+        0.12068156771434001,
+        0.4809129998432095
+      ],
+      "target_between_group_sd": 0.14442125105367404,
+      "target_pooled_sd": 0.31554874039975955
+    }
+  },
+  "quebec_soil": {
+    "key": "quebec_soil",
+    "n_samples": 793,
+    "n_features": 430,
+    "task": "regression",
+    "target": "SOM",
+    "n_groups": 8,
+    "group_meaning": "spatial block (k-means on projected coordinates)",
+    "group_sizes": {
+      "blk0": 196,
+      "blk1": 57,
+      "blk2": 253,
+      "blk3": 57,
+      "blk4": 45,
+      "blk5": 34,
+      "blk6": 125,
+      "blk7": 26
+    },
+    "n_blocks": 272,
+    "target_mean": 1.5747148450043933,
+    "target_sd": 0.2813092529421202,
+    "target_range": [
+      0.3010299956639812,
+      2.2624510897304293
+    ],
+    "source": {
+      "name": "Soil Spectral Library of Quebec (SLiQ)",
+      "url": "https://zenodo.org/records/24120738/files/{fname}?download=1",
+      "doi": "10.5281/zenodo.24120738",
+      "license": "CC BY-SA 4.0",
+      "group_meaning": "spatial block (k-means on projected coordinates)",
+      "task": "regression"
+    },
+    "notes": {
+      "spectral_range_nm": "350-2500",
+      "target_transform": "log10",
+      "blocking": "KMeans(8) on projected coordinates of unique locations",
+      "spectral_binning_factor": "5",
+      "n_features_after_binning": "430"
+    },
+    "fingerprint": "39a572ee9ba26611",
+    "leakage_audit": {
+      "n_samples": 793,
+      "exact_duplicate_row_groups": 0,
+      "rows_in_duplicate_groups": 0,
+      "rows_in_cross_group_duplicate_groups": 0,
+      "blocks_straddling_groups": 0,
+      "n_blocks": 272,
+      "median_nn_distance_within_group": 2.896879935418151,
+      "median_nn_distance_across_groups": 3.334682398943184,
+      "target_group_mean_range": [
+        1.420817621413764,
+        1.7812296875664075
+      ],
+      "target_between_group_sd": 0.10731595460088618,
+      "target_pooled_sd": 0.28148679114404196
+    }
+  },
+  "sers_devices": {
+    "key": "sers_devices",
+    "n_samples": 1600,
+    "n_features": 350,
+    "task": "classification",
+    "target": "analyte_class",
+    "n_groups": 5,
+    "group_meaning": "Raman spectrometer (5 devices)",
+    "group_sizes": {
+      "Enwave": 257,
+      "Fdefender": 92,
+      "RID": 654,
+      "Renishaw": 269,
+      "Tec5": 328
+    },
+    "n_blocks": 1600,
+    "n_classes": 20,
+    "class_counts": {
+      "0": 116,
+      "1": 55,
+      "2": 220,
+      "3": 108,
+      "4": 140,
+      "5": 174,
+      "6": 120,
+      "7": 86,
+      "8": 35,
+      "9": 39,
+      "10": 35,
+      "11": 31,
+      "12": 35,
+      "13": 194,
+      "14": 38,
+      "15": 31,
+      "16": 37,
+      "17": 33,
+      "18": 38,
+      "19": 35
+    },
+    "source": {
+      "name": "Multi-Instrument SERS Dataset",
+      "url": "https://zenodo.org/records/23372983/files/SERS_D2DNet_Dataset.h5?download=1",
+      "doi": "10.5281/zenodo.23372983",
+      "license": "CC BY 4.0",
+      "group_meaning": "Raman spectrometer (5 devices)",
+      "task": "classification"
+    },
+    "notes": {
+      "n_wavenumbers": "1400",
+      "spectral_binning_factor": "4",
+      "n_features_after_binning": "350",
+      "subsampled_to": "1600",
+      "subsample_seed": "20260101"
+    },
+    "fingerprint": "d1d351559cacb735",
+    "leakage_audit": {
+      "n_samples": 1600,
+      "exact_duplicate_row_groups": 0,
+      "rows_in_duplicate_groups": 0,
+      "rows_in_cross_group_duplicate_groups": 0,
+      "blocks_straddling_groups": 0,
+      "n_blocks": 1600,
+      "median_nn_distance_within_group": 3.2250287933938475,
+      "median_nn_distance_across_groups": 7.609193881576298,
+      "label_shift_max_abs_dev_from_pooled": 0.15474564734236074,
+      "groups_missing_at_least_one_class": 0
+    }
+  }
+}

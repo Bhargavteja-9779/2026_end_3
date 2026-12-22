@@ -1,0 +1,342 @@
+"""Dataset loaders for group-structured analytical-chemistry benchmarks.
+
+Every loader returns a :class:`GroupedDataset` with
+``X`` (n x p instrument responses), ``y`` (target), ``groups`` (deployment
+group label, e.g. measurement batch / campaign year / instrument / spatial
+block) and ``blocks`` (a finer nesting unit such as sampling site, used to
+avoid near-duplicate leakage inside a group).
+
+Raw files are **not** redistributed here; ``scripts/download_data.py`` fetches
+them from the public repositories listed in ``SOURCES``.
+"""
+from __future__ import annotations
+
+import hashlib
+import os
+from dataclasses import dataclass, field
+from typing import Dict, Optional
+
+import numpy as np
+
+SOURCES: Dict[str, Dict[str, str]] = {
+    "gas_drift": {
+        "name": "UCI Gas Sensor Array Drift Dataset",
+        "url": "https://archive.ics.uci.edu/static/public/224/gas+sensor+array+drift+dataset.zip",
+        "doi": "10.24432/C5MK6M",
+        "license": "CC BY 4.0",
+        "group_meaning": "measurement batch (10 batches spanning 36 months)",
+        "task": "classification",
+    },
+    "austrian_soil": {
+        "name": "Austrian NIR Soil Spectral Library",
+        "url": "https://zenodo.org/records/17941270/files/Austrian%20NIR%20Soil%20Spectral%20Library_V4.xlsx?download=1",
+        "doi": "10.5281/zenodo.17941270",
+        "license": "CC BY 4.0",
+        "group_meaning": "sampling campaign year",
+        "task": "regression",
+    },
+    "quebec_soil": {
+        "name": "Soil Spectral Library of Quebec (SLiQ)",
+        "url": "https://zenodo.org/records/24120738/files/{fname}?download=1",
+        "doi": "10.5281/zenodo.24120738",
+        "license": "CC BY-SA 4.0",
+        "group_meaning": "spatial block (k-means on projected coordinates)",
+        "task": "regression",
+    },
+    "sers_devices": {
+        "name": "Multi-Instrument SERS Dataset",
+        "url": "https://zenodo.org/records/23372983/files/SERS_D2DNet_Dataset.h5?download=1",
+        "doi": "10.5281/zenodo.23372983",
+        "license": "CC BY 4.0",
+        "group_meaning": "Raman spectrometer (5 devices)",
+        "task": "classification",
+    },
+}
+
+
+@dataclass
+class GroupedDataset:
+    key: str
+    X: np.ndarray
+    y: np.ndarray
+    groups: np.ndarray
+    task: str
+    target_name: str
+    group_meaning: str
+    blocks: Optional[np.ndarray] = None
+    feature_axis: Optional[np.ndarray] = None
+    notes: Dict[str, str] = field(default_factory=dict)
+
+    def __post_init__(self):
+        n = self.X.shape[0]
+        assert self.y.shape[0] == n and self.groups.shape[0] == n
+        if self.blocks is None:
+            self.blocks = np.arange(n)
+        assert self.blocks.shape[0] == n
+
+    @property
+    def n_groups(self) -> int:
+        return len(np.unique(self.groups))
+
+    def summary(self) -> Dict[str, object]:
+        gs, counts = np.unique(self.groups, return_counts=True)
+        out = {
+            "key": self.key, "n_samples": int(self.X.shape[0]),
+            "n_features": int(self.X.shape[1]), "task": self.task,
+            "target": self.target_name, "n_groups": int(len(gs)),
+            "group_meaning": self.group_meaning,
+            "group_sizes": {str(g): int(c) for g, c in zip(gs, counts)},
+            "n_blocks": int(len(np.unique(self.blocks))),
+        }
+        if self.task == "regression":
+            out["target_mean"] = float(np.mean(self.y))
+            out["target_sd"] = float(np.std(self.y))
+            out["target_range"] = [float(np.min(self.y)), float(np.max(self.y))]
+        else:
+            cls, cc = np.unique(self.y, return_counts=True)
+            out["n_classes"] = int(len(cls))
+            out["class_counts"] = {str(c): int(n) for c, n in zip(cls, cc)}
+        return out
+
+    def fingerprint(self) -> str:
+        h = hashlib.sha256()
+        for a in (self.X, self.y.astype(np.float64), self.groups.astype(str)):
+            h.update(np.ascontiguousarray(a).tobytes() if a.dtype != object
+                     else str(a.tolist()).encode())
+        return h.hexdigest()[:16]
+
+
+# --------------------------------------------------------------------------
+# individual loaders
+# --------------------------------------------------------------------------
+
+def load_gas_drift(root: str) -> GroupedDataset:
+    """10 batches of a 16-sensor metal-oxide array (128 features, 6 analytes)."""
+    import zipfile
+
+    zpath = os.path.join(root, "gas_drift", "gas.zip")
+    Xs, ys, gs = [], [], []
+    with zipfile.ZipFile(zpath) as z:
+        for b in range(1, 11):
+            with z.open(f"Dataset/batch{b}.dat") as fh:
+                for raw in fh.read().decode().splitlines():
+                    raw = raw.strip()
+                    if not raw:
+                        continue
+                    parts = raw.split()
+                    ys.append(int(float(parts[0].split(";")[0])))
+                    vec = np.zeros(128, dtype=np.float64)
+                    for tok in parts[1:]:
+                        idx, val = tok.split(":")
+                        vec[int(idx) - 1] = float(val)
+                    Xs.append(vec)
+                    gs.append(b)
+    X = np.asarray(Xs)
+    return GroupedDataset(
+        key="gas_drift", X=X, y=np.asarray(ys), groups=np.asarray(gs),
+        task="classification", target_name="analyte_class",
+        group_meaning=SOURCES["gas_drift"]["group_meaning"],
+        notes={"features": "8 features x 16 MOX sensors (steady-state + EMA transients)"},
+    )
+
+
+def load_austrian_soil(root: str, target: str = "SOC",
+                       min_group_n: int = 60) -> GroupedDataset:
+    """Austrian NIR soil spectral library; groups = sampling campaign year."""
+    npz = np.load(os.path.join(root, "austrian_soil", "austrian_soil.npz"),
+                  allow_pickle=True)
+    X = npz["X"].astype(np.float64)
+    wl = npz["wl"]
+    y = npz[f"meta__{target}"].astype(np.float64)
+    year = npz["meta__Sampling_year"]
+    site = npz["meta__Experiment_number"].astype(np.float64)
+
+    ok = np.isfinite(y) & np.isfinite(site)
+    yr_str = np.array([str(v) for v in year])
+    ok &= np.array([s.isdigit() for s in yr_str])
+    X, y, yr_str, site = X[ok], y[ok], yr_str[ok], site[ok]
+
+    uy, cy = np.unique(yr_str, return_counts=True)
+    keep_years = set(uy[cy >= min_group_n])
+    m = np.array([s in keep_years for s in yr_str])
+    X, y, yr_str, site = X[m], y[m], yr_str[m], site[m]
+
+    # log-transform strongly right-skewed SOC, standard in soil spectroscopy
+    notes = {"spectral_range_nm": "680-2500 @ 1 nm"}
+    if target in ("SOC", "TN", "Phosphorus", "Labile_carbon", "CaCO3"):
+        y = np.log10(np.clip(y, 1e-3, None))
+        notes["target_transform"] = "log10"
+    return GroupedDataset(
+        key="austrian_soil", X=X, y=y, groups=yr_str, task="regression",
+        target_name=target, blocks=site, feature_axis=wl,
+        group_meaning=SOURCES["austrian_soil"]["group_meaning"], notes=notes,
+    )
+
+
+def load_quebec_soil(root: str, target: str = "SOM", n_blocks: int = 8,
+                     seed: int = 20260101) -> GroupedDataset:
+    """Quebec VNIR soil library; groups = spatial blocks (spatial CV)."""
+    import csv
+
+    base = os.path.join(root, "quebec_soil")
+
+    def read_csv(fn):
+        with open(os.path.join(base, fn), newline="", encoding="utf-8-sig") as fh:
+            return list(csv.DictReader(fh))
+
+    spec = read_csv("Spectra.csv")
+    props = {r["Sample_ID"]: r for r in read_csv("Soil_Properties.csv")}
+    locs = {r["Location_ID"]: r for r in read_csv("Location_Details.csv")}
+
+    wl_keys = [k for k in spec[0] if k and k.startswith("wl_")]
+    wl = np.array([float(k[3:]) for k in wl_keys])
+
+    Xs, ys, loc_ids, coords = [], [], [], []
+    for r in spec:
+        sid, lid = r["Sample_ID"], r["Location_ID"]
+        pr, lo = props.get(sid), locs.get(lid)
+        if pr is None or lo is None:
+            continue
+        tv = (pr.get(target) or "").strip()
+        xc = (lo.get("X_Coordinate") or "").strip()
+        yc = (lo.get("Y_Coordinate") or "").strip()
+        if not tv or not xc or not yc:
+            continue
+        try:
+            vals = [float(r[k]) for k in wl_keys]
+            tval, xcf, ycf = float(tv), float(xc), float(yc)
+        except ValueError:
+            continue
+        if not np.isfinite(vals).all() or tval <= 0:
+            continue
+        Xs.append(vals); ys.append(tval); loc_ids.append(lid)
+        coords.append((xcf, ycf))
+
+    X = np.asarray(Xs, dtype=np.float64)
+    y = np.log10(np.asarray(ys, dtype=np.float64))
+    loc_ids = np.asarray(loc_ids)
+    coords = np.asarray(coords, dtype=np.float64)
+
+    # spatial blocks: cluster unique locations, assign all samples of a
+    # location to the same block (location is the leakage unit).
+    from sklearn.cluster import KMeans
+    uniq, inv = np.unique(loc_ids, return_inverse=True)
+    uc = np.zeros((len(uniq), 2))
+    for i in range(len(uniq)):
+        uc[i] = coords[inv == i][0]
+    km = KMeans(n_clusters=n_blocks, n_init=10, random_state=seed).fit(uc)
+    block_of_loc = km.labels_
+    groups = np.array([f"blk{block_of_loc[i]}" for i in inv])
+
+    return GroupedDataset(
+        key="quebec_soil", X=X, y=y, groups=groups, task="regression",
+        target_name=target, blocks=loc_ids, feature_axis=wl,
+        group_meaning=SOURCES["quebec_soil"]["group_meaning"],
+        notes={"spectral_range_nm": f"{wl.min():.0f}-{wl.max():.0f}",
+               "target_transform": "log10",
+               "blocking": f"KMeans({n_blocks}) on projected coordinates of unique locations"},
+    )
+
+
+def load_sers_devices(root: str) -> GroupedDataset:
+    """29,545 SERS spectra of 20 analyte classes on 5 Raman spectrometers."""
+    import h5py
+
+    path = os.path.join(root, "sers_devices", "sers.h5")
+    Xs, ys, gs = [], [], []
+    with h5py.File(path, "r") as f:
+        devices = sorted({k.replace("_GT_Labels", "").replace("_GT", "")
+                          for k in f.keys()})
+        for d in devices:
+            X = np.asarray(f[f"{d}_GT"], dtype=np.float64)
+            lab = np.asarray(f[f"{d}_GT_Labels"]).astype(int).ravel()
+            Xs.append(X); ys.append(lab)
+            gs.append(np.array([d] * X.shape[0]))
+    X = np.vstack(Xs)
+    return GroupedDataset(
+        key="sers_devices", X=X, y=np.concatenate(ys),
+        groups=np.concatenate(gs), task="classification",
+        target_name="analyte_class",
+        group_meaning=SOURCES["sers_devices"]["group_meaning"],
+        notes={"n_wavenumbers": str(X.shape[1])},
+    )
+
+
+LOADERS = {
+    "gas_drift": load_gas_drift,
+    "austrian_soil": load_austrian_soil,
+    "quebec_soil": load_quebec_soil,
+    "sers_devices": load_sers_devices,
+}
+
+
+def load_dataset(key: str, root: str, **kw) -> GroupedDataset:
+    if key not in LOADERS:
+        raise KeyError(f"unknown dataset {key}; have {sorted(LOADERS)}")
+    return LOADERS[key](root, **kw)
+
+
+def bin_spectra(ds: GroupedDataset, factor: int) -> GroupedDataset:
+    """Average adjacent spectral channels (standard NIR/Raman practice).
+
+    Spectra published at 1 nm (NIR) or ~1 cm-1 (Raman) steps are heavily
+    oversampled relative to instrumental resolution, so block-averaging is a
+    routine preparation step.  It is applied identically to every candidate
+    pipeline and every selection rule, so it cannot favour any method; here it
+    also bounds the compute budget.
+    """
+    if factor <= 1:
+        return ds
+    p = ds.X.shape[1]
+    n_bins = p // factor
+    if n_bins < 8:
+        return ds
+    Xc = ds.X[:, : n_bins * factor]
+    Xb = Xc.reshape(Xc.shape[0], n_bins, factor).mean(axis=2)
+    fa = None
+    if ds.feature_axis is not None:
+        fc = ds.feature_axis[: n_bins * factor]
+        fa = fc.reshape(n_bins, factor).mean(axis=1)
+    return GroupedDataset(
+        key=ds.key, X=Xb, y=ds.y, groups=ds.groups, task=ds.task,
+        target_name=ds.target_name, group_meaning=ds.group_meaning,
+        blocks=ds.blocks, feature_axis=fa,
+        notes={**ds.notes, "spectral_binning_factor": str(factor),
+               "n_features_after_binning": str(n_bins)},
+    )
+
+
+def subsample_grouped(ds: GroupedDataset, n_cap: int, seed: int) -> GroupedDataset:
+    """Cap dataset size while preserving group proportions and block integrity.
+
+    Sampling is done at the *block* level so that near-duplicate samples from
+    one site/location never straddle the cap.  Applied identically to every
+    selection rule and every candidate pipeline, so it cannot favour any
+    method; it only bounds the compute budget.
+    """
+    n = ds.X.shape[0]
+    if n <= n_cap:
+        return ds
+    rng = np.random.default_rng(seed)
+    keep = np.zeros(n, dtype=bool)
+    for g in np.unique(ds.groups):
+        gi = np.where(ds.groups == g)[0]
+        quota = max(2, int(round(n_cap * len(gi) / n)))
+        blocks = np.unique(ds.blocks[gi])
+        rng.shuffle(blocks)
+        taken = 0
+        for b in blocks:
+            bi = gi[ds.blocks[gi] == b]
+            if taken >= quota:
+                break
+            keep[bi] = True
+            taken += len(bi)
+    idx = np.where(keep)[0]
+    return GroupedDataset(
+        key=ds.key, X=ds.X[idx], y=ds.y[idx], groups=ds.groups[idx],
+        task=ds.task, target_name=ds.target_name,
+        group_meaning=ds.group_meaning, blocks=ds.blocks[idx],
+        feature_axis=ds.feature_axis,
+        notes={**ds.notes, "subsampled_to": str(len(idx)),
+               "subsample_seed": str(seed)},
+    )

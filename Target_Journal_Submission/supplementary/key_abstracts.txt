@@ -1,0 +1,299 @@
+====================================================================================================
+DOI 10.1214/08-AOAS224  (2009)
+TITLE: A bias correction for the minimum error rate in cross-validation
+ABSTRACT: Tuning parameters in supervised learning problems are often estimated by cross-validation. The minimum value
+of the cross-validation error can be biased downward as an estimate of the test error at that same value of
+the tuning parameter. We propose a simple method for the estimation of this bias that uses information from
+the cross-validation process. As a result, it requires essentially no additional computation. We apply our
+bias estimate to a number of popular classifiers in various settings, and examine its performance.
+====================================================================================================
+DOI 10.1007/s10994-018-5714-4  (2018)
+TITLE: Bootstrapping the out-of-sample predictions for efficient and accurate cross-validation
+ABSTRACT: Cross-Validation (CV), and out-of-sample performance-estimation protocols in general, are often employed both
+for (a) selecting the optimal combination of algorithms and values of hyper-parameters (called a
+configuration) for producing the final predictive model, and (b) estimating the predictive performance of the
+final model. However, the cross-validated performance of the best configuration is optimistically biased. We
+present an efficient bootstrap method that corrects for the bias, called Bootstrap Bias Corrected CV (BBC-CV).
+BBC-CV's main idea is to bootstrap the whole process of selecting the best-performing configuration on the
+out-of-sample predictions of each configuration, without additional training of models. In comparison to the
+alternatives, namely the nested cross-validation (Varma and Simon in BMC Bioinform 7(1):91, 2006) and a method
+by Tibshirani and Tibshirani (Ann Appl Stat 822-829, 2009), BBC-CV is computationally more efficient, has
+smaller variance and bias, and is applicable to any metric of performance (accuracy, AUC, concordance index,
+mean squared error). Subsequently, we employ again the idea of bootstrapping the out-of-sample predictions to
+speed up the CV process. Specifically, using a bootstrap-based statistical criterion we stop training of
+models on new folds of inferior (with high probability) configurations. We name the method Bootstrap Bias
+Corrected with Dropping CV (BBCD-CV) that is both efficient and provides accurate performance estimates.
+====================================================================================================
+DOI 10.1186/1471-2105-7-91  (2006)
+TITLE: Bias in error estimation when using cross-validation for model selection
+ABSTRACT: BACKGROUND: Cross-validation (CV) is an effective method for estimating the prediction error of a classifier.
+Some recent articles have proposed methods for optimizing classifiers by choosing classifier parameter values
+that minimize the CV error estimate. We have evaluated the validity of using the CV error estimate of the
+optimized classifier as an estimate of the true error expected on independent data. RESULTS: We used CV to
+optimize the classification parameters for two kinds of classifiers; Shrunken Centroids and Support Vector
+Machines (SVM). Random training datasets were created, with no difference in the distribution of the features
+between the two classes. Using these "null" datasets, we selected classifier parameter values that minimized
+the CV error estimate. 10-fold CV was used for Shrunken Centroids while Leave-One-Out-CV (LOOCV) was used for
+the SVM. Independent test data was created to estimate the true error. With "null" and "non null" (with
+differential expression between the classes) data, we also tested a nested CV procedure, where an inner CV
+loop is used to perform the tuning of the parameters while an outer CV is used to compute an estimate of the
+error. The CV error estimate for the classifier with the optimal parameters was found to be a substantially
+biased estimate of the true error that the classifier would incur on independent data. Even though there is no
+real difference between the two classes for the "null" datasets, the CV error estimate for the Shrunken
+Centroid with the optimal parameters was less than 30% on 18.5% of simulated training data-sets. For SVM with
+optimal parameters the estimated error rate was less than 30% on 38% of "null" data-sets. Performance of the
+optimized classifiers on the independent test set was no better than chance. The nested CV procedure reduces
+the bias considerably and gives an estimate of the error that is very close to that obtained on the
+independent testing set for both Shrunken Centroids and SVM classifiers for "null" and "non-null" data
+distributions. CONCLUSION: We show that using CV to compute an error estimate for a classifier that has itself
+been tuned using CV gives a significantly biased estimate of the true error. Proper use of CV for estimating
+true error of a classifier developed using a well defined algorithm requires that all steps of the algorithm,
+including classifier parameter tuning, be repeated in each CV loop. A nested CV procedure provides an almost
+unbiased estimate of the true error.
+====================================================================================================
+DOI 10.1016/j.aca.2023.341096  (2023)
+TITLE: Procrustes cross-validation of multivariate regression models
+ABSTRACT: A generalization of Procrustes Cross-Validation - recently introduced novel approach for validation of
+chemometric models - is proposed. The generalized approach is faster than its predecessor by several orders of
+magnitude and can be used for validation of a wider range of models. Furthermore, it provides new tools for
+exploring the heterogeneity of the dataset, quality of cross-validation splits, presence of outliers, etc. The
+paper describes methodological aspects of the generalized approach, based on using Procrustean rules, the
+mathematical background, as well as presents practical results obtained using real chemical datasets.
+====================================================================================================
+DOI 10.1016/j.aca.2025.344936  (2025)
+TITLE: Illuminating the tumor microenvironment with organelle-specific fluorescent probes
+ABSTRACT: (no abstract in index)
+====================================================================================================
+DOI 10.1002/cem.70012  (2025)
+TITLE: Determination of Halitosis by Exhaled Breath Analysis Using Semiconductor Metal Oxide Sensors and Chemometric Methods
+ABSTRACT: Halitosis is a condition associated with bad breath. Although halitosis is a disease in its own right, it is
+often a symptom of more serious diseases (diabetes mellitus, renal failure, azotemia, etc.). The currently
+used method for diagnosing halitosis is the organoleptic method, which relies on a trained specialist
+evaluating the patient's breath odor. This approach to diagnosing halitosis is subjective, uncomfortable for
+both patient and doctor, and necessitates the involvement of a specially trained professional. As an
+alternative, instrumental diagnostics employing metal oxide semiconductor (MOS) sensor arrays offer a
+promising avenue by enabling patient classification through predeveloped models. This paper considers the
+application of seven MOS sensors of different compositions at three different temperatures. Different methods
+of chemometric data analysis were applied: k ‐nearest neighbors (kNN), decision trees (DT), support vector
+machine (SVM), logistic regression (LR), and projection on latent structures discrimination analysis (PLSDA).
+All applied methods demonstrated their effectiveness and achieved selectivity, sensitivity, and accuracy
+values exceeding 85%. Additionally, a combined classifier leveraging responses from all previously studied
+classifiers was explored, achieving near‐perfect classification accuracy.
+====================================================================================================
+DOI 10.1002/cem.70008  (2025)
+TITLE: Fast Partition‐Based Cross‐Validation With Centering and Scaling for XTX$$ {\mathbf{X}}^{\mathbf{T}}\mathbf{X} $$ and XTY$$ {\mathbf{X}}^{\mathbf{T}}\mathbf{Y} $$
+ABSTRACT: We present algorithms that substantially accelerate partition‐based cross‐validation for machine learning
+models that require matrix products and . Our algorithms have applications in model selection for, for
+example, principal component analysis (PCA), principal component regression (PCR), ridge regression (RR),
+ordinary least squares (OLS), and partial least squares (PLS). Our algorithms support all combinations of
+column‐wise centering and scaling of and , and we demonstrate in our accompanying implementation that this
+adds only a manageable, practical constant over efficient variants without preprocessing. We prove the
+correctness of our algorithms under a fold‐based partitioning scheme and show that the running time is
+independent of the number of folds; that is, they have the same time complexity as that of computing and and
+space complexity equivalent to storing , and . Importantly, unlike alternatives found in the literature, we
+avoid data leakage due to preprocessing. We achieve these results by eliminating redundant computations in the
+overlap between training partitions. Concretely, we show how to manipulate and using only samples from the
+validation partition to obtain the preprocessed training partition‐wise and . To our knowledge, we are the
+first to derive correct and efficient cross‐validation algorithms for any of the 16 combinations of
+column‐wise centering and scaling, for which we also prove only 12 give distinct matrix products.
+====================================================================================================
+DOI 10.1111/ecog.02881  (2017)
+TITLE: Cross‐validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure
+ABSTRACT: Ecological data often show temporal, spatial, hierarchical (random effects), or phylogenetic structure. Modern
+statistical approaches are increasingly accounting for such dependencies. However, when performing
+cross‐validation, these structures are regularly ignored, resulting in serious underestimation of predictive
+error. One cause for the poor performance of uncorrected (random) cross‐validation, noted often by modellers,
+are dependence structures in the data that persist as dependence structures in model residuals, violating the
+assumption of independence. Even more concerning, because often overlooked, is that structured data also
+provides ample opportunity for overfitting with non‐causal predictors. This problem can persist even if
+remedies such as autoregressive models, generalized least squares, or mixed models are used. Block
+cross‐validation, where data are split strategically rather than randomly, can address these issues. However,
+the blocking strategy must be carefully considered. Blocking in space, time, random effects or phylogenetic
+distance, while accounting for dependencies in the data, may also unwittingly induce extrapolations by
+restricting the ranges or combinations of predictor variables available for model training, thus
+overestimating interpolation errors. On the other hand, deliberate blocking in predictor space may also
+improve error estimates when extrapolation is the modelling goal. Here, we review the ecological literature on
+non‐random and blocked cross‐validation approaches. We also provide a series of simulations and case studies,
+in which we show that, for all instances tested, block cross‐validation is nearly universally more appropriate
+than random cross‐validation if the goal is predicting to new data or predictor space, or for selecting causal
+predictors. We recommend that block cross‐validation be used wherever dependence structures exist in a
+dataset, even if no correlation structure is visible in the fitted model residuals, or if the fitted models
+account for such correlations.
+====================================================================================================
+DOI 10.1186/1758-2946-6-10  (2014)
+TITLE: Cross-validation pitfalls when selecting and assessing regression and classification models
+ABSTRACT: BACKGROUND: We address the problem of selecting and assessing classification and regression models using
+cross-validation. Current state-of-the-art methods can yield models with high variance, rendering them
+unsuitable for a number of practical applications including QSAR. In this paper we describe and evaluate best
+practices which improve reliability and increase confidence in selected models. A key operational component of
+the proposed methods is cloud computing which enables routine use of previously infeasible approaches.
+METHODS: We describe in detail an algorithm for repeated grid-search V-fold cross-validation for parameter
+tuning in classification and regression, and we define a repeated nested cross-validation algorithm for model
+assessment. As regards variable selection and parameter tuning we define two algorithms (repeated grid-search
+cross-validation and double cross-validation), and provide arguments for using the repeated grid-search in the
+general case. RESULTS: We show results of our algorithms on seven QSAR datasets. The variation of the
+prediction performance, which is the result of choosing different splits of the dataset in V-fold cross-
+validation, needs to be taken into account when selecting and assessing classification and regression models.
+CONCLUSIONS: We demonstrate the importance of repeating cross-validation when selecting an optimal model, as
+well as the importance of repeating nested cross-validation when assessing a prediction error.
+====================================================================================================
+DOI 10.1186/s13321-014-0047-1  (2014)
+TITLE: Reliable estimation of prediction errors for QSAR models under model uncertainty using double cross-validation
+ABSTRACT: BACKGROUND: Generally, QSAR modelling requires both model selection and validation since there is no a priori
+knowledge about the optimal QSAR model. Prediction errors (PE) are frequently used to select and to assess the
+models under study. Reliable estimation of prediction errors is challenging - especially under model
+uncertainty - and requires independent test objects. These test objects must not be involved in model building
+nor in model selection. Double cross-validation, sometimes also termed nested cross-validation, offers an
+attractive possibility to generate test data and to select QSAR models since it uses the data very
+efficiently. Nevertheless, there is a controversy in the literature with respect to the reliability of double
+cross-validation under model uncertainty. Moreover, systematic studies investigating the adequate
+parameterization of double cross-validation are still missing. Here, the cross-validation design in the inner
+loop and the influence of the test set size in the outer loop is systematically studied for regression models
+in combination with variable selection. METHODS: Simulated and real data are analysed with double cross-
+validation to identify important factors for the resulting model quality. For the simulated data, a bias-
+variance decomposition is provided. RESULTS: The prediction errors of QSAR/QSPR regression models in
+combination with variable selection depend to a large degree on the parameterization of double cross-
+validation. While the parameters for the inner loop of double cross-validation mainly influence bias and
+variance of the resulting models, the parameters for the outer loop mainly influence the variability of the
+resulting prediction error estimate. CONCLUSIONS: Double cross-validation reliably and unbiasedly estimates
+prediction errors under model uncertainty for regression models. As compared to a single test set, double
+cross-validation provided a more realistic picture of model quality and should be preferred over a single test
+set.
+====================================================================================================
+DOI 10.1016/j.snb.2012.01.074  (2012)
+TITLE: Chemical gas sensor drift compensation using classifier ensembles
+ABSTRACT: (no abstract in index)
+====================================================================================================
+DOI 10.1016/j.chemolab.2014.02.004  (2014)
+TITLE: Quantification of the enantiomeric excess of two APIs by means of near infrared spectroscopy and chemometrics
+ABSTRACT: (no abstract in index)
+====================================================================================================
+DOI 10.1080/01621459.2019.1672556  (2019)
+TITLE: Cross-Validation With Confidence
+ABSTRACT: Cross-validation is one of the most popular model and tuning parameter selection methods in statistics and
+machine learning. Despite its wide applicability, traditional cross-validation methods tend to overfit, due to
+the ignorance of the uncertainty in the testing sample. We develop a novel statistically principled inference
+tool based on cross-validation that takes into account the uncertainty in the testing sample. This method
+outputs a set of highly competitive candidate models containing the optimal one with guaranteed probability.
+As a consequence, our method can achieve consistent variable selection in a classical linear regression
+setting, for which existing cross-validation methods require unconventional split ratios. When used for tuning
+parameter selection, the method can provide an alternative trade-off between prediction accuracy and model
+interpretability than existing variants of cross-validation. We demonstrate the performance of the proposed
+method in several simulated and real data examples. Supplemental materials for this article can be found
+online.
+====================================================================================================
+DOI 10.5194/essd-18-219-2026  (2026)
+TITLE: Austrian NIR soil spectral library for soil health assessments
+ABSTRACT: The rise in demand for soil data and information calls for quick and cost-effective methodologies to quantify
+soil properties. This is particularly important in the realm of restoring soil health in Europe. Near-infrared
+(NIR) spectroscopy has demonstrated the ability to predict specific soil properties with high accuracy whilst
+being less costly and time-consuming than traditional methods. To fill gaps in national spectroscopic soil
+data, we compiled the first Austrian NIR soil spectral library (680–2500 nm) based on legacy samples (n
+=2129), covering all environmental zones of Austria. We then employed partial least square regression (PLSR)
+modelling to test the usability of the dataset for soil health assessments at its current stage. Our analysis
+revealed that the application of the PLSR is not suitable for accurately estimating soil health indicators
+compared to routine laboratory analysis. Nevertheless, among the 14 soil properties tested, total nitrogen,
+CaCO 3, soil organic carbon and clay exhibited moderate predictive accuracy (R 2 >0.7). Most importantly, the
+dataset containing sample meta-data (e.g., land use type, environmental zone or zip code), laboratory
+reference values and NIR spectra with 1 nm resolution can be used as a foundation for further spectral
+analysis and modelling. We make this work openly accessible to actively contribute to closing soil data gaps
+and promote the expansion of soil spectral libraries as a basis for soil health assessments
+(https://doi.org/10.5281/zenodo.15772618, Fohrafellner et al., 2025).
+====================================================================================================
+DOI 10.1016/j.trac.2020.116045  (2020)
+TITLE: New data preprocessing trends based on ensemble of multiple preprocessing techniques
+ABSTRACT: Data generated by analytical instruments, such as spectrometers, may contain unwanted variation due to
+measurement mode, sample state and other external physical, chemical and environmental factors. Preprocessing
+is required so that the property of interest can be predicted correctly. Different correction methods may
+remove specific types of artefacts while still leaving some effects behind. Using multiple preprocessing in a
+complementary way can remove the artefacts that would be left behind by using only one technique. This article
+summarizes the recent developments in new data preprocessing strategies and specifically reviews the emerging
+ensemble approaches to preprocessing fusion in chemometrics. A demonstration case is also presented. In
+summary, ensemble preprocessing allows the selection of several techniques and their combinations that, in a
+complementary way, lead to improved models. Ensemble approaches are not limited to spectral data but can be
+used in all cases where preprocessing is needed and identification of a single best option is not easily done.
+====================================================================================================
+DOI 10.1016/j.chemolab.2017.10.007  (2017)
+TITLE: The construction of D - and I -optimal designs for mixture experiments with linear constraints on the components
+ABSTRACT: (no abstract in index)
+====================================================================================================
+DOI 10.1366/0003702818765810  (None)
+TITLE: None
+ABSTRACT: fetch error HTTP Error 404: Not Found
+
+
+######## SECOND PASS (DOIs taken from the verified bibliography) ########
+====================================================================================================
+DOI 10.1016/j.aca.2025.344838  (2025)
+TITLE: The importance of choosing a proper validation strategy in predictive models. Part 2: Recipes for (avoiding) overfitting-A tutorial
+ABSTRACT: Overfitting remains one of the most pervasive and deceptive pitfalls in predictive modeling. It leads to
+models that perform exceptionally well on training data but cannot be transferred nor generalized to real-
+world scenarios. Although overfitting is usually attributed to excessive model complexity, it is often the
+result of inadequate validation strategies, faulty data preprocessing and biased model selection, problems
+that can inflate apparent accuracy and compromise predictive reliability. In this second part of our series,
+we examine the most common yet overlooked practices that contribute to overfitting, ranging from data leakage
+in preprocessing to the pressures of scientific publishing that encourage result-driven overoptimization. By
+identifying these pitfalls and providing practical guidelines for performing robust validation protocols, this
+work serves as a blueprint for researchers to ensure their models are not only high-performing but also
+trustworthy, reproducible, and generalizable.
+====================================================================================================
+DOI 10.1002/cem.70026  (2025)
+TITLE: Being Aware of Data Leakage and Cross‐Validation Scaling in Chemometric Model Validation
+ABSTRACT: The main goal of our investigation is to raise awareness among chemometricians about how easy it is to
+introduce data or parameter leakage by inappropriate methods and to demonstrate that high precision is
+necessary in the interpretation of opinions found in the literature on the preference of leave‐one‐out,
+leave‐many‐out, and repeated cross‐validation methods. We show how the Kennard–Stone method and inappropriate
+use of repeated measurements cause data leakage in train/test splitting. We demonstrate how cross‐validation
+parameters became overoptimistic if they are used in hyperparameter selection of models or in variable
+selection. We call this effect parameter leakage. We extend the leave‐one‐out/leave‐many‐out scaling law on
+repeated cross‐validation. We discuss and justify in some model calculations that infinite sample size
+inconsistencies of leave‐one‐out cross‐validation with respect to leave‐many‐out one can be theoretically
+important, but it need not be relevant at practical data sizes in chemometrics.
+====================================================================================================
+DOI 10.1002/cem.70036  (2025)
+TITLE: How Are Chemometric Models Validated? A Systematic Review of Linear Regression Models for NIRS Data in Food Analysis
+ABSTRACT: Chemometric models play a critical role in the spectroscopic analysis of food, particularly with near‐infrared
+spectroscopy (NIRS), enabling the accurate prediction and monitoring of physicochemical properties. Although
+chemometric methods have proven to be useful tools in NIRS analysis, their reliability depends on rigorous
+validation to ensure the rigour of their predictions and their applicability. This systematic review examines
+validation strategies applied to regression models in NIRS‐based food analysis, emphasising the use of
+cross‐validation, external validation and figures of merit (FoM) as key evaluation tools. This comprehensive
+literature search identified trends in validation methodologies, highlighting frequent reliance on partial
+least squares (PLS) regression and common flaws in validation methodologies and their reporting. While
+external validation is considered the best approach, many studies lack it and employ cross‐validation methods
+solely, which may lead to overoptimistic model performance estimates. Furthermore, inconsistencies in the
+selection and definition of FoM hinder direct comparison across studies. This review underscores the need for
+increased methodological transparency and rigour in the validation of chemometric models to enhance their
+reliability.
+====================================================================================================
+DOI 10.1016/j.eswa.2021.115222  (2021)
+TITLE: Nested cross-validation when selecting classifiers is overzealous for most practical applications
+ABSTRACT: (no abstract in index)
+====================================================================================================
+DOI 10.1177/0003702817736064  (2017)
+TITLE: A Review of Calibration Transfer Practices and Instrument Differences in Spectroscopy
+ABSTRACT: Calibration transfer for use with spectroscopic instruments, particularly for near-infrared, infrared, and
+Raman analysis, has been the subject of multiple articles, research papers, book chapters, and technical
+reviews. There has been a myriad of approaches published and claims made for resolving the problems associated
+with transferring calibrations; however, the capability of attaining identical results over time from two or
+more instruments using an identical calibration still eludes technologists. Calibration transfer, in a precise
+definition, refers to a series of analytical approaches or chemometric techniques used to attempt to apply a
+single spectral database, and the calibration model developed using that database, for two or more
+instruments, with statistically retained accuracy and precision. Ideally, one would develop a single
+calibration for any particular application, and move it indiscriminately across instruments and achieve
+identical analysis or prediction results. There are many technical aspects involved in such precision
+calibration transfer, related to the measuring instrument reproducibility and repeatability, the reference
+chemical values used for the calibration, the multivariate mathematics used for calibration, and sample
+presentation repeatability and reproducibility. Ideally, a multivariate model developed on a single instrument
+would provide a statistically identical analysis when used on other instruments following transfer. This paper
+reviews common calibration transfer techniques, mostly related to instrument differences, and the mathematics
+of the uncertainty between instruments when making spectroscopic measurements of identical samples. It does
+not specifically address calibration maintenance or reference laboratory differences.
+====================================================================================================
+DOI 10.1016/j.chemolab.2016.12.008  (2016)
+TITLE: Standard-free calibration transfer - An evaluation of different techniques
+ABSTRACT: (no abstract in index)
+====================================================================================================
+DOI 10.1016/j.chemolab.2013.10.012  (2013)
+TITLE: On the calibration of sensor arrays for pattern recognition using the minimal number of experiments
+ABSTRACT: (no abstract in index)

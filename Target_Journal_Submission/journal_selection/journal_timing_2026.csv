@@ -1,0 +1,11 @@
+journal,year,n_articles,n_dated,median_days,q1_days,q3_days,mean_days,pct_le_72d,pct_le_60d,pct_le_30d,status
+Anal Chim Acta,2026,200,200,66.0,47.0,88.8,69.9,57.5,41.0,6.5,ok
+Talanta,2026,200,200,82.0,53.0,107.0,85.9,41.0,35.5,2.5,ok
+Chem Sci,2026,200,195,70,52.0,98.0,78.8,51.3,37.4,4.6,ok
+Arch Toxicol,2026,200,200,64.0,44.2,105.0,79.3,56.0,44.5,11.5,ok
+J Chem Inf Model,2026,200,199,84,64.0,113.0,89.3,35.2,22.1,4.5,ok
+Anal Bioanal Chem,2026,200,199,68,51.0,96.0,80.8,58.8,35.7,3.0,ok
+Analyst,,200,0,,,,,,,,insufficient date metadata
+Comput Struct Biotechnol J,2026,200,200,88.5,61.2,123.0,96,37.0,23.5,1.0,ok
+Comput Biol Med,2026,200,171,111,79.0,181.0,148.5,19.9,9.9,0.6,ok
+Brief Bioinform,2026,200,200,127.0,87.2,175.5,139.6,13.0,8.5,2.0,ok
