@@ -82,6 +82,13 @@ python scripts/build_cover_letter.py  --results ../results --out ../manuscript
 python scripts/write_manifest.py      --root ..
 ```
 
+**Quick mode is a smoke test of the pipeline, not a reduced-fidelity replication.** It
+cuts the candidate grid from 320 to 9 and subsamples the libraries, so the quantities the
+paper reports are not reproduced: on quick-mode results the shift and selection terms come
+out close together and the document builder refuses to run, because the title's ordering
+claim is not supported by those numbers. That refusal is the guard working, not a defect.
+Use `--mode full` to reproduce the paper.
+
 The manuscript builder refuses to produce a document if the abstract exceeds the
 journal's word limit, if a citation key is absent from the verified bibliography, if the
 results do not support the ordering claim the title makes, or if any selection rule beats

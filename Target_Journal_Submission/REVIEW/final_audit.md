@@ -68,6 +68,18 @@ Over 29 primary held-out deployment groups:
 | Resume | Every long stage rebuilds from stored loss matrices after an interruption; selections and the decomposition are reproduced exactly, bootstrap interval endpoints to ~1e-10 (float32 storage), documented rather than glossed |
 | Package manifest | `MANIFEST.md`, generated with sha256 digests |
 
+### Reproduction actually attempted
+
+A clean run was made into a scratch directory with `--no-resume`, so nothing was reused:
+`data`, `main`, `sim`, `cost`, `posthoc`, `stats` and `figures` all completed (35 s, 12 s,
+11 s, 285 s, 2 s, 7 s after a 2 s data stage) and every expected output file was written.
+That run used `--mode quick`, which cuts the candidate grid from 320 to 9, and the
+document build then **refused**, because on those numbers the shift and selection terms
+come out close together and the title's ordering claim is not supported. That refusal is
+the guard behaving correctly on data that do not support the claim, and `code/README.md`
+now says so, so that nobody reproducing in quick mode reads it as a defect. The paper's
+numbers come from `--mode full`.
+
 ## 6. Internal consistency
 
 `scripts/audit_consistency.py`: "45 cross-references resolve; 8 figures and 5 tables in

@@ -359,8 +359,11 @@ def stage_stats(args, out):
 
 def stage_figures(args, out):
     from src.visualization.make_figures import make_all
-    make_all(out, os.path.join(HERE, "..", "figures"),
-             os.path.join(HERE, "..", "tables"))
+    figdir = args.figures or os.path.join(HERE, "..", "figures")
+    tabdir = args.tables or os.path.join(HERE, "..", "tables")
+    os.makedirs(figdir, exist_ok=True)
+    os.makedirs(tabdir, exist_ok=True)
+    make_all(out, figdir, tabdir)
 
 
 STAGES = {"data": stage_data, "main": stage_main, "sim": stage_sim,
@@ -379,6 +382,14 @@ def main() -> int:
     ap.add_argument("--secondary", action="store_true",
                     help="also run the secondary prediction problems (extra "
                          "soil properties measured on the same spectra)")
+    ap.add_argument("--figures", default=None,
+                    help="where the figures stage writes (default: the "
+                         "package's figures/ directory). Set it, with --tables, "
+                         "to reproduce into a scratch location without "
+                         "overwriting the submitted exhibits.")
+    ap.add_argument("--tables", default=None,
+                    help="where the figures stage writes tables (default: the "
+                         "package's tables/ directory)")
     ap.add_argument("--no-resume", action="store_true",
                     help="refit every problem even if a complete stored result "
                          "already exists for it (by default a run resumes from "
