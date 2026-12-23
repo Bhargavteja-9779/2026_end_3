@@ -30,7 +30,22 @@ verification that the journal's website refuses to automated clients.
   build fails if the data ever stop supporting the headline ordering.
 - **Nothing is fabricated, and that is checked rather than asserted.** Every number in
   the document traces to a machine-generated result file; the check was verified to catch
-  an injected number. All 35 references resolve against Crossref and all are cited.
+  an injected number. All 35 references resolve against Crossref and all are cited. The
+  whole decomposition is additionally recomputed from the stored group-by-candidate
+  matrices by code that shares nothing with the analysis package, and agrees to an
+  identity error of 2.776e-17 with a per-group maximum difference of 0.000e+00.
+
+- **Three defects found in round 12 were of a kind no number-level check can reach**, and
+  they are the reason this determination is worth reading twice. The document builder was
+  deleting the asterisks and underscores of mathematical notation, so the paper's own
+  decomposition printed two different ways in consecutive sentences. A sentence asserted
+  that nearest-neighbour distances confirm a grouping separates the data, directly after
+  quoting distances that for one library say the opposite. A section attributed a sixtyfold
+  change in loss to the number of validation groups when it was a change of which problems
+  were averaged. In each case every number was correct and traceable and every
+  cross-reference resolved. Three new tests close the specific instances; the general
+  lesson - that the remaining class of error is a true number attached to a false sentence,
+  which only reading catches - is recorded in the final audit.
 - **There is a positive, usable contribution, not only a measurement.** The separation
   ratio is tested as a predictor and works: Spearman -0.47 across the real deployment
   groups (p = 0.0040) and -0.77 across the simulation design grid (p = 5.2e-05). An
