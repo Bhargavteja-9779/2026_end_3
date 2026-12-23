@@ -57,6 +57,9 @@ _DOI = re.compile(r"\b10\.\d{4,9}/\S+")
 # numbered citation marks the bibliography generator inserts, e.g. [3] or [1,2]
 _CITE = re.compile(r"\[\s*\d+(?:\s*[,\u2013-]\s*\d+)*\s*\]")
 _NUM = re.compile(r"-?\d+(?:\.\d+)?(?:e[-+]?\d+)?", re.I)
+# A numbered heading, e.g. "4.11. Computational cost": the number is the
+# section's label, not a measurement.
+_HEADING = re.compile(r"^\d+(?:\.\d+)*\.\s")
 
 
 def _tokens(text: str) -> set[str]:
@@ -120,6 +123,8 @@ def audit(docx_path: str, results_dir: str, tabdir: str, verbose: bool = False):
             continue
         if in_refs:
             continue                      # citation years and page numbers
+        if _HEADING.match(text) and p.runs and p.runs[0].bold:
+            continue
         stripped = _CITE.sub(" ", _DOI.sub(" ", _STRUCTURAL.sub(" ", text)))
         for m in _NUM.finditer(stripped):
             tok = m.group(0)

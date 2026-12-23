@@ -180,13 +180,22 @@ def stage_seeds(args, out):
         for sd in SEED_REPLICATES:
             ds = get_problem(problem, args.data_root, args.mode, sd)
             cands = build_candidates(ds.task, "full" if args.mode == "full" else "quick")
-            pack = run_dataset(ds, cands, sd, logdir, rules=MAIN_RULES,
-                               n_jobs=args.n_jobs, tag="seedrep")
+            pack = None
+            if not args.no_resume:
+                pack = rebuild_dataset(ds, cands, sd, logdir,
+                                       rules=MAIN_RULES, tag="seedrep")
+                if pack is not None:
+                    print(f"[seeds] {key} seed={sd} rebuilt from stored "
+                          "matrices", flush=True)
+            if pack is None:
+                pack = run_dataset(ds, cands, sd, logdir, rules=MAIN_RULES,
+                                   n_jobs=args.n_jobs, tag="seedrep")
+                print(f"[seeds] {key} seed={sd} done", flush=True)
             for r in pack["rows"]:
                 r["seed"] = sd
             rows.extend(pack["rows"])
-            print(f"[seeds] {key} seed={sd} done")
-    pd.DataFrame(rows).to_csv(os.path.join(out, "seed_replicates.csv"), index=False)
+            pd.DataFrame(rows).to_csv(
+                os.path.join(out, "seed_replicates.csv"), index=False)
 
 
 def stage_robust(args, out):
@@ -200,14 +209,29 @@ def stage_robust(args, out):
 
     def go(ds, tag, grid="full"):
         cands = build_candidates(ds.task, grid if args.mode == "full" else "quick")
-        print(f"[robust] {tag}: n={ds.X.shape[0]} G={ds.n_groups} K={len(cands)}")
-        pack = run_dataset(ds, cands, MASTER_SEED, logdir, rules=MAIN_RULES,
-                           n_jobs=args.n_jobs, tag=tag)
+        print(f"[robust] {tag}: n={ds.X.shape[0]} G={ds.n_groups} K={len(cands)}",
+              flush=True)
+        pack = None
+        if not args.no_resume:
+            pack = rebuild_dataset(ds, cands, MASTER_SEED, logdir,
+                                   rules=MAIN_RULES, tag=tag)
+            if pack is not None:
+                print(f"[robust] {tag} rebuilt from stored matrices",
+                      flush=True)
+        if pack is None:
+            pack = run_dataset(ds, cands, MASTER_SEED, logdir, rules=MAIN_RULES,
+                               n_jobs=args.n_jobs, tag=tag)
         for r in pack["rows"]:
             r["variant"] = tag
         for dd in pack["decomp"]:
             dd["variant"] = tag
         rows.extend(pack["rows"]); dec.extend(pack["decomp"])
+        # Written after every variant, so that a restart loses at most the one
+        # in progress rather than the whole stage.
+        pd.DataFrame(rows).to_csv(os.path.join(out, "robustness.csv"),
+                                  index=False)
+        pd.DataFrame(dec).to_csv(
+            os.path.join(out, "robustness_decomposition.csv"), index=False)
 
     from src.data.datasets import load_dataset as _ld
 
@@ -317,9 +341,13 @@ def stage_posthoc(args, out):
             ("headroom", ph.headroom, "headroom.csv"),
             ("separation", ph.separation, "separation.csv"),
             ("context", ph.analytical_context, "analytical_context.csv")):
+        path = os.path.join(out, csv)
+        if not args.no_resume and os.path.exists(path):
+            print(f"[posthoc] {csv}: already present, kept", flush=True)
+            continue
         t0 = time.time()
         df = fn(out)
-        df.to_csv(os.path.join(out, csv), index=False)
+        df.to_csv(path, index=False)
         print(f"[posthoc] {csv}: {len(df)} rows in {time.time() - t0:.0f}s",
               flush=True)
 

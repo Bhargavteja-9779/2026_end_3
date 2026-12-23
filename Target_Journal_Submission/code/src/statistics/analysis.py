@@ -249,8 +249,19 @@ def analyse_rules(df: pd.DataFrame) -> Dict:
     return out
 
 
-def analyse_decomposition(dec: pd.DataFrame) -> Dict:
-    """E2/E3: optimism decomposition and the selection x shift interaction."""
+def analyse_decomposition(dec: pd.DataFrame, agg_tier: str = "primary") -> Dict:
+    """E2/E3: optimism decomposition and the selection x shift interaction.
+
+    Aggregates are taken over the primary tier only, for the same reason the
+    rule comparison is: one prediction problem per spectral library, so no
+    sample contributes to two units.  There is a second reason here.  Losses
+    are in the units of their problem, and the secondary tier includes clay
+    content in g/kg, whose RMSE is of order 100 while every other problem's is
+    of order 0.1.  A mean taken in raw loss units over all problems is then
+    simply a report about clay.  Per-problem figures, which are unit-safe, are
+    computed over every problem; so are the scale-free percentages, but they
+    are reported against the primary tier for consistency with everything else.
+    """
     out: Dict[str, object] = {}
     d = dec.copy()
 
@@ -314,6 +325,18 @@ def analyse_decomposition(dec: pd.DataFrame) -> Dict:
         rel[np.abs(den) < 1e-9] = np.nan
         d[col + "_pct"] = rel
 
+    if agg_tier and "tier" in d.columns and (d["tier"] == agg_tier).any():
+        d_agg = d[d["tier"] == agg_tier]
+    else:
+        d_agg = d
+    out["aggregate_tier"] = (agg_tier if d_agg is not d else "all")
+    out["n_units_aggregated"] = int(len(d_agg))
+    out["n_units_all_problems"] = int(len(d))
+    # How many of the AGGREGATED units have no usable relative scale, which is
+    # what the manuscript reports; the earlier count was over every problem.
+    _den_agg = d_agg["median_out_all_candidates"].to_numpy(dtype=float)
+    out["n_units_no_relative_scale"] = int(np.sum(~(np.abs(_den_agg) > 1e-9)))
+
     for col in ["total_optimism_randcv", "total_optimism_logocv",
                 "select_bias_randcv", "select_bias_logocv",
                 "mean_shift_all_candidates", "shift_rand_selected",
@@ -321,7 +344,7 @@ def analyse_decomposition(dec: pd.DataFrame) -> Dict:
                 "interaction_logocv", "k_eff",
                 "rand_selected_out_rank", "logo_selected_out_rank"] + [
                 c + "_pct" for c in _REL]:
-        v = d[col].to_numpy(dtype=float)
+        v = d_agg[col].to_numpy(dtype=float)
         rec = {"mean": float(np.nanmean(v)), "median": float(np.nanmedian(v)),
                "ci95": boot_ci(v), "n": int(np.isfinite(v).sum())}
         vv = v[np.isfinite(v)]
@@ -331,7 +354,7 @@ def analyse_decomposition(dec: pd.DataFrame) -> Dict:
 
     # is the selected pipeline more shift-fragile than the average candidate?
     for tag in ("randcv", "logocv"):
-        v = d[f"interaction_{tag}"].to_numpy(dtype=float)
+        v = d_agg[f"interaction_{tag}"].to_numpy(dtype=float)
         vv = v[np.isfinite(v)]
         out[f"interaction_test_{tag}"] = {
             "n": int(vv.size),
@@ -347,7 +370,7 @@ def analyse_decomposition(dec: pd.DataFrame) -> Dict:
 
     # random-CV vs group-CV estimates of deployment loss (paired)
     out["randcv_vs_logocv_optimism"] = paired_test(
-        d["total_optimism_randcv"], d["total_optimism_logocv"],
+        d_agg["total_optimism_randcv"], d_agg["total_optimism_logocv"],
         "random_cv", "group_cv")
 
     out["per_dataset"] = {}
@@ -459,7 +482,11 @@ def run_all_statistics(results_dir: str) -> Dict:
             stats_out["rules"] = analyse_rules(df)
     p = os.path.join(results_dir, "decomposition.csv")
     if os.path.exists(p):
-        stats_out["decomposition"] = analyse_decomposition(pd.read_csv(p))
+        dec_all = pd.read_csv(p)
+        stats_out["decomposition"] = analyse_decomposition(dec_all)
+        if "tier" in dec_all.columns and (dec_all["tier"] != "primary").any():
+            stats_out["decomposition_all_problems"] = analyse_decomposition(
+                dec_all, agg_tier="")
     p = os.path.join(results_dir, "simulation.csv")
     if os.path.exists(p):
         stats_out["simulation"] = analyse_simulation(pd.read_csv(p))

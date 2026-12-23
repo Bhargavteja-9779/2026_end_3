@@ -1,0 +1,217 @@
+{
+  "per_rule_seconds": {
+    "cv_argmin": {
+      "gas_drift": 0.002834033966064453,
+      "sers_devices": 0.002756774425506592,
+      "austrian_SOC": 0.004990565776824951,
+      "quebec_SOM": 0.005081117153167725,
+      "austrian_pH": 0.0050242066383361815,
+      "austrian_P": 0.005064272880554199,
+      "quebec_clay": 0.005118322372436523,
+      "quebec_pH": 0.005154895782470703
+    },
+    "tt_correct": {
+      "gas_drift": 1.277923583984375e-05,
+      "sers_devices": 1.2731552124023437e-05,
+      "austrian_SOC": 1.4209747314453125e-05,
+      "quebec_SOM": 1.652240753173828e-05,
+      "austrian_pH": 1.8477439880371094e-05,
+      "austrian_P": 1.5294551849365236e-05,
+      "quebec_clay": 1.848936080932617e-05,
+      "quebec_pH": 1.6641616821289062e-05
+    },
+    "bbc_sample": {
+      "gas_drift": 0.0027844111124674478,
+      "sers_devices": 0.0031049251556396484,
+      "austrian_SOC": 0.0050656795501708984,
+      "quebec_SOM": 0.0053738753000895185,
+      "austrian_pH": 0.0050610701243082685,
+      "austrian_P": 0.005025386810302734,
+      "quebec_clay": 0.0051148732503255205,
+      "quebec_pH": 0.005267699559529622
+    },
+    "bbc_group": {
+      "gas_drift": 0.07809987068176269,
+      "sers_devices": 0.074127197265625,
+      "austrian_SOC": 0.07680747509002686,
+      "quebec_SOM": 0.07882753610610962,
+      "austrian_pH": 0.07761484384536743,
+      "austrian_P": 0.07554842233657837,
+      "quebec_clay": 0.08042324781417846,
+      "quebec_pH": 0.07929857969284057
+    },
+    "nested_logo": {
+      "gas_drift": 8.11457633972168e-05,
+      "sers_devices": 8.035898208618164e-05,
+      "austrian_SOC": 7.853507995605468e-05,
+      "quebec_SOM": 7.703304290771485e-05,
+      "austrian_pH": 7.888078689575196e-05,
+      "austrian_P": 8.206367492675781e-05,
+      "quebec_clay": 8.407831192016601e-05,
+      "quebec_pH": 7.728338241577148e-05
+    },
+    "one_se": {
+      "gas_drift": 1.944303512573242e-05,
+      "sers_devices": 1.8405914306640626e-05,
+      "austrian_SOC": 2.1326541900634766e-05,
+      "quebec_SOM": 1.9276142120361327e-05,
+      "austrian_pH": 2.187490463256836e-05,
+      "austrian_P": 2.1052360534667968e-05,
+      "quebec_clay": 2.6524066925048828e-05,
+      "quebec_pH": 2.1660327911376952e-05
+    },
+    "sd_penalty_0.25": {
+      "gas_drift": 8.296966552734375e-05,
+      "sers_devices": 8.111000061035156e-05,
+      "austrian_SOC": 8.264780044555664e-05,
+      "quebec_SOM": 8.308887481689453e-05,
+      "austrian_pH": 8.128881454467773e-05,
+      "austrian_P": 7.89642333984375e-05,
+      "quebec_clay": 8.299350738525391e-05,
+      "quebec_pH": 8.30531120300293e-05
+    },
+    "sd_penalty_0.5": {
+      "gas_drift": 8.050203323364257e-05,
+      "sers_devices": 8.08119773864746e-05,
+      "austrian_SOC": 7.634162902832031e-05,
+      "quebec_SOM": 7.780790328979493e-05,
+      "austrian_pH": 8.015632629394531e-05,
+      "austrian_P": 9.963512420654296e-05,
+      "quebec_clay": 8.147954940795898e-05,
+      "quebec_pH": 7.870197296142579e-05
+    },
+    "sd_penalty_1": {
+      "gas_drift": 7.950067520141601e-05,
+      "sers_devices": 8.028745651245117e-05,
+      "austrian_SOC": 7.991790771484375e-05,
+      "quebec_SOM": 7.967948913574218e-05,
+      "austrian_pH": 7.930994033813476e-05,
+      "austrian_P": 8.199214935302734e-05,
+      "quebec_clay": 8.249282836914062e-05,
+      "quebec_pH": 8.397102355957031e-05
+    },
+    "worst_group": {
+      "gas_drift": 7.19904899597168e-05,
+      "sers_devices": 7.009506225585938e-05,
+      "austrian_SOC": 6.445646286010743e-05,
+      "quebec_SOM": 6.507635116577148e-05,
+      "austrian_pH": 6.684064865112305e-05,
+      "austrian_P": 6.923675537109374e-05,
+      "quebec_clay": 6.692409515380859e-05,
+      "quebec_pH": 6.486177444458008e-05
+    },
+    "median_group": {
+      "gas_drift": 0.00010188817977905274,
+      "sers_devices": 9.760856628417968e-05,
+      "austrian_SOC": 9.634494781494141e-05,
+      "quebec_SOM": 0.0001081705093383789,
+      "austrian_pH": 9.849071502685547e-05,
+      "austrian_P": 0.00010855197906494141,
+      "quebec_clay": 0.00010181665420532227,
+      "quebec_pH": 0.00010385513305664063
+    },
+    "rank_mean": {
+      "gas_drift": 0.0002984881401062012,
+      "sers_devices": 0.00021736621856689454,
+      "austrian_SOC": 0.000268709659576416,
+      "quebec_SOM": 0.00031108856201171874,
+      "austrian_pH": 0.00024431943893432617,
+      "austrian_P": 0.00026371479034423826,
+      "quebec_clay": 0.00031021833419799807,
+      "quebec_pH": 0.00031381845474243164
+    },
+    "geb_select": {
+      "gas_drift": 0.003047311305999756,
+      "sers_devices": 0.0029674887657165526,
+      "austrian_SOC": 0.005310952663421631,
+      "quebec_SOM": 0.0054296374320983885,
+      "austrian_pH": 0.0052225589752197266,
+      "austrian_P": 0.0054392218589782715,
+      "quebec_clay": 0.00535576343536377,
+      "quebec_pH": 0.005454981327056884
+    },
+    "geb_noshrink": {
+      "gas_drift": 8.385181427001953e-05,
+      "sers_devices": 8.182525634765625e-05,
+      "austrian_SOC": 9.067058563232422e-05,
+      "quebec_SOM": 8.585453033447266e-05,
+      "austrian_pH": 8.265972137451172e-05,
+      "austrian_P": 8.101463317871094e-05,
+      "quebec_clay": 8.739233016967774e-05,
+      "quebec_pH": 9.139776229858399e-05
+    },
+    "geb_homoscedastic": {
+      "gas_drift": 0.0029626727104187013,
+      "sers_devices": 0.0029500842094421385,
+      "austrian_SOC": 0.005164444446563721,
+      "quebec_SOM": 0.005411612987518311,
+      "austrian_pH": 0.005237770080566406,
+      "austrian_P": 0.005226814746856689,
+      "quebec_clay": 0.005246341228485107,
+      "quebec_pH": 0.005260682106018067
+    },
+    "geb_naive_keff": {
+      "gas_drift": 0.00010697841644287109,
+      "sers_devices": 0.00010720491409301757,
+      "austrian_SOC": 0.0001035451889038086,
+      "quebec_SOM": 0.00010704994201660156,
+      "austrian_pH": 0.00010432004928588867,
+      "austrian_P": 0.0001023411750793457,
+      "quebec_clay": 0.00010793209075927734,
+      "quebec_pH": 0.00010876655578613281
+    }
+  },
+  "matrix_seconds": {
+    "gas_drift": {
+      "mean_per_held_out_group": 325.08500542640684,
+      "total": 3250.8500542640686,
+      "n_groups": 10,
+      "n_candidates": 240
+    },
+    "sers_devices": {
+      "mean_per_held_out_group": 387.5909893989563,
+      "total": 1937.9549469947815,
+      "n_groups": 5,
+      "n_candidates": 240
+    },
+    "austrian_SOC": {
+      "mean_per_held_out_group": 482.05213435490924,
+      "total": 2892.3128061294556,
+      "n_groups": 6,
+      "n_candidates": 320
+    },
+    "quebec_SOM": {
+      "mean_per_held_out_group": 243.39736551046371,
+      "total": 1947.1789240837097,
+      "n_groups": 8,
+      "n_candidates": 320
+    },
+    "austrian_pH": {
+      "mean_per_held_out_group": 437.04455027580264,
+      "total": 2185.222751379013,
+      "n_groups": 5,
+      "n_candidates": 320
+    },
+    "austrian_P": {
+      "mean_per_held_out_group": 419.1850438594818,
+      "total": 2095.925219297409,
+      "n_groups": 5,
+      "n_candidates": 320
+    },
+    "quebec_clay": {
+      "mean_per_held_out_group": 218.44573417305946,
+      "total": 1747.5658733844757,
+      "n_groups": 8,
+      "n_candidates": 320
+    },
+    "quebec_pH": {
+      "mean_per_held_out_group": 254.57735350728035,
+      "total": 2036.6188280582428,
+      "n_groups": 8,
+      "n_candidates": 320
+    }
+  },
+  "notes": {
+    "interpretation": "matrix_seconds is the cost of building the group-by-candidate loss matrix (shared by every rule). per_rule_seconds is the additional cost of a rule once that matrix exists. A nested leave-one-group-out CV implemented by refitting would instead multiply matrix_seconds by the number of inner groups."
+  }
+}

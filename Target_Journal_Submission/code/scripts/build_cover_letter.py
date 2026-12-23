@@ -171,7 +171,18 @@ def main():
       "archive and records its checksum. The complete analysis is reproduced "
       "by a single command, and every number in the manuscript is substituted "
       "automatically from the machine-generated result files, so the text "
-      "cannot drift from the experiments.")
+      "cannot drift from the experiments. A separate check matches every "
+      "number in the submitted document against those files and fails if one "
+      "has no source; the build itself refuses to produce a document if the "
+      "results stop supporting the ordering the title asserts, or if any "
+      "selection rule beats current practice at the threshold at which the "
+      "paper reports that none does.")
+
+    P("Supplementary material accompanies the manuscript: the candidate grid "
+      "in full, the ablation of the empirical-Bayes rule, interval coverage at "
+      "four nominal levels, the group-count sweep, the robustness variants, "
+      "the separation ratio per problem, and results per prediction problem "
+      "(Tables S1-S7 and Figure S1).")
 
     P("The manuscript is original, has not been published previously, and is "
       "not under consideration elsewhere. All authors have approved the "

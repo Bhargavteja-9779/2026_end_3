@@ -80,8 +80,25 @@ def collect(results_dir: str) -> Dict[str, object]:
 
     V["n_units"] = int(st["rules"]["n_units"])
     V["n_datasets"] = int(df["dataset"].nunique())
-    V["n_candidates_reg"] = int(df[df["dataset"] == "austrian_soil"]["n_candidates"].max())
-    V["n_candidates_clf"] = int(df[df["dataset"] == "gas_drift"]["n_candidates"].max())
+    # Grid sizes by task, not by a hard-coded dataset name: the stored keys are
+    # problem keys (austrian_SOC, quebec_pH, ...) when the secondary tier runs
+    # and library keys when it does not.
+    meta_path = os.path.join(results_dir, "problem_meta.json")
+    meta = {}
+    if os.path.exists(meta_path):
+        with open(meta_path) as fh:
+            meta = json.load(fh)
+    clf_libs = {"gas_drift", "sers_devices"}
+    clf_keys = {k for k, m in meta.items() if m.get("library") in clf_libs}
+    clf_keys |= {k for k in df["dataset"].unique() if k in clf_libs}
+    reg = df[~df["dataset"].isin(clf_keys)]["n_candidates"]
+    clf = df[df["dataset"].isin(clf_keys)]["n_candidates"]
+    if not len(reg) or not len(clf):
+        raise SystemExit("the results contain no regression or no "
+                         "classification problem; the candidate-grid sizes "
+                         "cannot be reported")
+    V["n_candidates_reg"] = int(reg.max())
+    V["n_candidates_clf"] = int(clf.max())
 
     # ---- per rule
     pr = st["rules"]["per_rule"]

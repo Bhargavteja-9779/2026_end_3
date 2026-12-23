@@ -375,7 +375,7 @@ def _write_table(rows: List[List[str]], header: List[str], path: str,
 
 
 def tables(st: Dict, inv: Dict, df: pd.DataFrame, dec: pd.DataFrame,
-           sim: Optional[pd.DataFrame], tabdir: str):
+           sim: Optional[pd.DataFrame], tabdir: str, results_dir: str):
     # T1 dataset inventory
     rows = []
     for k, s in inv.items():
@@ -487,9 +487,10 @@ def tables(st: Dict, inv: Dict, df: pd.DataFrame, dec: pd.DataFrame,
                      "Simulation study pooled over the design grid.")
 
     # T7 analytical context: are the absolute losses sensible?
-    p = os.path.join(os.path.dirname(tabdir), "analytical_context.csv")
-    if not os.path.exists(p):
-        p = os.path.join(tabdir, "..", "analytical_context.csv")
+    # Read from the results directory the caller named. Deriving it from the
+    # table directory silently produced no table when the two are siblings
+    # rather than nested, which is the layout of the submission package.
+    p = os.path.join(results_dir, "analytical_context.csv")
     if os.path.exists(p):
         ac = pd.read_csv(p)
         rows = []
@@ -623,4 +624,4 @@ def make_all(results_dir: str, figdir: str, tabdir: str,
         hr = pd.read_csv(p)
         if len(hr):
             fig_headroom(hr, figdir)
-    tables(st, inv, df, dec, sim, tabdir)
+    tables(st, inv, df, dec, sim, tabdir, results_dir)
