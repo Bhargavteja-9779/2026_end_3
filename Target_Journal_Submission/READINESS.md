@@ -62,11 +62,12 @@ verification that the journal's website refuses to automated clients.
    third-party aggregators disagree. A second attempt on 2026-12-23 against the
    ScienceDirect journal page, the SCImago record and an aggregator was refused by all
    three hosts (HTTP 403), so this remains unverified from here and needs institutional
-   access. The measured acceptance timeline — median 66 days
-   from receipt, n = 200 research articles published in 2026 — is derived from
-   publisher-deposited dates in PubMed and is the one timing figure from primary data. It
-   satisfies the 72-day ceiling that was set for this work, but a median is not a promise
-   about any one manuscript.
+   access. The measured acceptance timeline — median 61 days from receipt, IQR 45–83,
+   64.6 % within 72 days, n = 899 research articles published in 2026 — is derived from
+   publisher-deposited dates in PubMed and is the one timing figure from primary data. On
+   that sample the journal is the fastest of the fifteen candidates PubMed can measure,
+   not merely inside the ceiling. A median is still not a promise about any one
+   manuscript.
 
 ### What I am not claiming
 

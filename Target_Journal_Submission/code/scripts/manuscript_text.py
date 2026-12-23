@@ -111,6 +111,10 @@ def title_claim_holds(V):
         msgs.append("holds leaving out any one problem: "
                     f"{'yes' if V['loo_holds'] else 'NO'}")
         ok = ok and bool(V["loo_holds"])
+    if "decomp_tiers_agree" in V:
+        msgs.append("holds on both aggregation tiers, mean and median: "
+                    f"{'yes' if V['decomp_tiers_agree'] else 'NO'}")
+        ok = ok and bool(V["decomp_tiers_agree"])
     return ok, "; ".join(msgs)
 
 
@@ -370,7 +374,8 @@ def build(doc, V, figdir, tabdir, cites):
     # ------------------------------------------------------------- 4. Results
     h(doc, "4. Results and discussion", 1)
     add_figure(doc, os.path.join(figdir, "fig1_data_overview.png"), 1,
-               "Structure of the four spectral libraries. Top: group-mean "
+               f"Structure of the {_word(V.get('n_libraries', 5)).lower()} "
+               "instrument libraries. Top: group-mean "
                "instrument response, showing the between-group displacement a "
                "deployed calibration must survive. Bottom: target distribution "
                "(soil libraries) or class composition (gas-sensor array, SERS) "
@@ -392,6 +397,8 @@ def build(doc, V, figdir, tabdir, cites):
               "under the declared compute budget; they are not offered as "
               "benchmark results for the underlying analytical problems.",
               2, font=8)
+    for t in results_analyst_terms(V):
+        P(t)
     add_figure(doc, os.path.join(figdir, "fig2_optimism_by_rule.png"), 2,
                "Optimism of each selection rule, that is the amount by which the "
                "reported figure flattered the loss actually realised on the "
@@ -1217,6 +1224,22 @@ def results_e1(V):
         f"{V.get('loo_worst_select', 'n/a')} % over "
         f"{V.get('loo_worst_n', 'n/a')} remaining units.",
 
+        ("A third check addresses the aggregation itself. The figures above "
+         "pool the primary tier - one prediction problem per library, so that "
+         "no sample contributes to two units - and that is a choice rather "
+         "than a necessity. Pooling instead over every prediction problem, "
+         "including the extra soil properties measured on the same spectra, "
+         "gives the same ordering: the shift term is "
+         f"{V['decomp_tiers']['all']['shift']} % of the median candidate's "
+         f"loss against {V['decomp_tiers']['all']['select']} % for the "
+         f"selection term over {V['decomp_tiers']['all']['n']} units, and "
+         f"{V['decomp_tiers']['all']['shift_median']} % against "
+         f"{V['decomp_tiers']['all']['select_median']} % on medians. The "
+         "primary tier is reported as the headline because its units are "
+         "independent, not because it is the tier that gives the answer."
+         if V.get("decomp_tiers", {}).get("all") else
+         "The aggregation tier comparison was not available in this run."),
+
         "Per prediction problem the mean optimism of this procedure was, in "
         "each problem's own loss units, "
         + "; ".join(f"{_pname(k)} {v['total_opt']}"
@@ -1441,6 +1464,68 @@ def results_e4(V):
             "bootstrap resampling whole libraries). Because problems from one "
             "library share spectra, these intervals are wider than the unit "
             "count alone would suggest, which is the correct accounting.")
+    return out
+
+
+def results_analyst_terms(V):
+    """The headline gap restated in each target's own unit.
+
+    A relative optimism in a loss is an abstraction. The same quantity in
+    grams per kilogram, in pH units, or as a multiplicative error is what an
+    analyst actually weighs when deciding whether a reported validation figure
+    can be relied on, so it is given here for the problems whose units are
+    unambiguous. Nothing new is computed: these are the same two means as in
+    Table 2, on the scale the property is reported on.
+    """
+    a = V.get("analyst_terms") or {}
+    if not a:
+        return []
+
+    def _r(x, nd):
+        return f"{float(x):.{nd}f}"
+
+    folds, others = [], []
+    for key in ("austrian_SOC", "neospectra_SOC", "quebec_SOM"):
+        r = a.get(key)
+        if r and r.get("log10"):
+            folds.append(f"{PROBLEM_NAME.get(key, key)} "
+                         f"{r['reported_fold']} rising to {r['deployed_fold']}")
+    for key, unit, nd in (("quebec_clay", "g/kg", 1),
+                          ("austrian_pH", "pH units", 2),
+                          ("gas_drift", None, 3)):
+        r = a.get(key)
+        if not r:
+            continue
+        name = PROBLEM_NAME.get(key, key)
+        if unit:
+            others.append(f"on {name} an expected {_r(r['reported'], nd)} "
+                          f"{unit} becomes {_r(r['deployed'], nd)} {unit}")
+        else:
+            others.append(f"on {name} an expected error rate of "
+                          f"{_r(r['reported'], nd)} becomes "
+                          f"{_r(r['deployed'], nd)}")
+    if not (folds or others):
+        return []
+    out = []
+    txt = ("It is worth restating that gap in the units each property is "
+           "reported in, because a relative optimism in a loss is easy to read "
+           "past. Averaged over held-out groups: ")
+    if folds:
+        txt += ("for the organic-carbon and organic-matter calibrations, which "
+                "are modelled on a log10 scale, the cross-validated figure "
+                "promises predictions within a multiplicative factor of the "
+                "reference value that the new group does not deliver - "
+                + "; ".join(folds) + ". ")
+    if others:
+        txt += (("For the remaining problems, " if folds else "")
+                + "; ".join(others) + ". ")
+    txt += ("These are the same two means as in Table 2 on the scale the "
+            "property is reported on, not a separate analysis. The point of "
+            "the restatement is that the discrepancy is of a size that bears "
+            "on the decision a reported validation figure is used for - "
+            "whether an instrument is fit for a screening purpose - rather "
+            "than one visible only in the third decimal place of a loss.")
+    out.append(txt)
     return out
 
 
@@ -1865,6 +1950,10 @@ def results_robust(V):
                              "averaging of the compute budget",
         "sers_devices_small_grid": "reducing the SERS candidate grid by an "
                                    "order of magnitude",
+        "quebec_soil_neural_grid": "adding a small neural-network family to "
+                                   "the Qu\u00e9bec candidate grid",
+        "sers_devices_neural_grid": "adding a small neural-network family to "
+                                    "the SERS candidate grid",
         "neospectra_alt_assignment": "assigning the NeoSpectra samples to "
                                      "instrument units by a second, equally "
                                      "admissible deterministic rule, which "

@@ -51,7 +51,7 @@ def _get(url: str, tries: int = 6) -> bytes:
     raise RuntimeError(f"could not fetch {url}")
 
 
-def measure(journal: str, year: int = 2026, retmax: int = 200) -> Optional[dict]:
+def measure(journal: str, year: int = 2026, retmax: int = 900) -> Optional[dict]:
     term = (f'"{journal}"[jour] AND {year}/01/01:{year}/12/31[dp] '
             f'AND journal article[pt] NOT review[pt]')
     q = urllib.parse.quote(term)
@@ -59,21 +59,30 @@ def measure(journal: str, year: int = 2026, retmax: int = 200) -> Optional[dict]
            ET.fromstring(_get(BASE + f"esearch.fcgi?db=pubmed&retmax={retmax}&term={q}")).iter("Id")]
     if not ids:
         return None
-    root = ET.fromstring(_get(BASE + "efetch.fcgi?db=pubmed&retmode=xml&id=" + ",".join(ids)))
+    # efetch takes the identifiers in the URL, which NCBI truncates past a few
+    # hundred: asking for 800 at once returns an error rather than a short
+    # answer, so the identifiers are fetched in batches. Without this the
+    # sample size is silently capped at whatever fits in one URL.
     vals: List[int] = []
-    for art in root.iter("PubmedArticle"):
-        hist = {}
-        for p in art.iter("PubMedPubDate"):
-            try:
-                hist[p.get("PubStatus")] = dt.date(int(p.findtext("Year")),
-                                                   int(p.findtext("Month")),
-                                                   int(p.findtext("Day")))
-            except (TypeError, ValueError):
-                continue
-        if "received" in hist and "accepted" in hist:
-            d = (hist["accepted"] - hist["received"]).days
-            if 0 <= d < 2000:
-                vals.append(d)
+    batch = 150
+    for start in range(0, len(ids), batch):
+        chunk = ids[start:start + batch]
+        root = ET.fromstring(_get(BASE + "efetch.fcgi?db=pubmed&retmode=xml&id="
+                                  + ",".join(chunk)))
+        for art in root.iter("PubmedArticle"):
+            hist = {}
+            for p in art.iter("PubMedPubDate"):
+                try:
+                    hist[p.get("PubStatus")] = dt.date(int(p.findtext("Year")),
+                                                       int(p.findtext("Month")),
+                                                       int(p.findtext("Day")))
+                except (TypeError, ValueError):
+                    continue
+            if "received" in hist and "accepted" in hist:
+                d = (hist["accepted"] - hist["received"]).days
+                if 0 <= d < 2000:
+                    vals.append(d)
+        time.sleep(0.4)        # NCBI asks for no more than a few requests a second
     if len(vals) < 5:
         return {"journal": journal, "n_articles": len(ids), "n_dated": len(vals),
                 "status": "insufficient date metadata"}
@@ -94,12 +103,13 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="journal_timing.csv")
     ap.add_argument("--year", type=int, default=2026)
+    ap.add_argument("--retmax", type=int, default=900)
     ap.add_argument("--journals", nargs="*", default=CANDIDATES)
     a = ap.parse_args()
     rows = []
     for j in a.journals:
         try:
-            r = measure(j, a.year)
+            r = measure(j, a.year, retmax=a.retmax)
         except Exception as exc:
             r = {"journal": j, "status": f"error: {exc}"}
         if r:

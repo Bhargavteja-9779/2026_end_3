@@ -16,6 +16,34 @@ the state of the work at the time the decision was taken.
 Fifteen candidate directions were generated and screened; the two above are recorded
 because they survived screening far enough to be worth the warning.
 
+## 1b. Benchmarks considered and rejected
+
+Two further public libraries were examined while widening the evidence base and were
+rejected on inspection, before any model was fitted. Both are recorded here because a
+reader is entitled to know that the benchmark set was selected on structure rather than
+on results.
+
+- **A handheld LIBS library of lithium-bearing pegmatites** (810 spectra, 52 museum
+  specimens, five mineral phases, CC BY 4.0, Zenodo 10.5281/zenodo.21805551). Attractive
+  on its face: it is a fourth measurement modality and its own central result is that
+  spectrum-level cross-validation overstates deployment performance relative to
+  specimen-level validation, which is the phenomenon this paper measures. It was rejected
+  because no grouping in it meets the protocol. Grouping by specimen gives held-out
+  groups of a single class, so a balanced-accuracy loss is undefined on them; grouping by
+  geographic locality gives thirteen groups of which seven contain a single class and one
+  contains 415 of the 810 spectra. Either choice would have produced numbers, and neither
+  would have measured deployment to a new measurement group. The spectra were downloaded,
+  inspected and deleted; nothing from this library enters the results.
+- **A larger-scale national soil library** was considered and set aside on compute
+  grounds alone, not on structure: the sample cap needed to make it affordable here would
+  have been so aggressive that the library would no longer be the library.
+
+The five libraries that were kept each carry a grouping that is a deployment boundary in
+the ordinary sense - an instrument, an instrument unit, a campaign year, a geographic
+block - documented by the data provider rather than constructed here, with the single
+exception of the NeoSpectra one-unit-per-sample assignment, which is declared in the
+manuscript's limitations and tested by a robustness variant.
+
 ## 2. The hypothesis the data refuted
 
 **Hypothesis as designed.** Cross-validation produces a group-by-candidate loss matrix

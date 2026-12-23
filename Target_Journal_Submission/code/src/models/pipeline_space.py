@@ -18,6 +18,7 @@ from sklearn.decomposition import PCA
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from sklearn.linear_model import LogisticRegression, Ridge
+from sklearn.neural_network import MLPClassifier, MLPRegressor
 from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
@@ -131,6 +132,20 @@ def _make_model(fam: str, prm: Dict[str, object], task: str, seed: int,
                  max_features=prm["max_features"],
                  min_samples_leaf=int(prm["min_samples_leaf"]),
                  random_state=seed, n_jobs=n_jobs)
+    if fam == "mlp":
+        # A small feed-forward network, included so that the paper's scope can
+        # be tested rather than only stated. It is the one model family here
+        # that is not classical chemometrics, and it is deliberately modest:
+        # a few hundred spectra per measurement group will not train anything
+        # larger, and a network that cannot be fitted on the data at hand
+        # would test nothing. early_stopping holds out a slice of the training
+        # fold internally, which is inside the fold and so cannot leak.
+        M = MLPRegressor if reg else MLPClassifier
+        return M(hidden_layer_sizes=tuple(prm["hidden"]),
+                 alpha=float(prm["alpha"]), activation="relu",
+                 learning_rate_init=1e-3, max_iter=400, early_stopping=True,
+                 n_iter_no_change=12, validation_fraction=0.15,
+                 random_state=seed)
     raise ValueError(f"unknown model family {fam}")
 
 
@@ -162,7 +177,10 @@ def build_candidates(task: str, grid: str = "full",
     """Construct the candidate list for a task.
 
     ``grid='full'`` is the realistic screening grid; ``grid='quick'`` is a
-    reduced grid used for pipeline verification only.
+    reduced grid used for pipeline verification only. ``grid='quick_nn'`` is
+    the reduced grid with a small neural network family added, used by one
+    robustness variant to test whether the paper's conclusions are confined to
+    classical chemometric model classes.
     """
     if preprocessings is None:
         preprocessings = (["raw", "snv", "msc", "sg_d1", "sg_d2", "snv_sg_d1",
@@ -199,6 +217,14 @@ def build_candidates(task: str, grid: str = "full",
                             for msl in [1, 5]]
         else:
             model_specs += [("logreg", {"C": 1.0})]
+
+    if grid == "quick_nn":
+        # three network shapes, so the family is represented by more than one
+        # point in the grid and a reader can see whether the result depends on
+        # which network was tried
+        model_specs += [("mlp", {"hidden": h, "alpha": a})
+                        for h, a in [((64,), 1e-3), ((128, 64), 1e-3),
+                                     ((128, 64), 1e-1)]]
 
     out: List[Candidate] = []
     cid = 0

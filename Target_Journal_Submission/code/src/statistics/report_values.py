@@ -302,6 +302,90 @@ def collect(results_dir: str) -> Dict[str, object]:
             V["seed_problems_varying"] = sorted(
                 str(k) for k, v in per.items() if float(v) > 0.0)
 
+    # ---- the same result in terms an analyst judges
+    # A relative optimism in RMSE is hard to feel, so the reported and the
+    # deployed figure are also given in the target's own unit. Whether a soil
+    # property was modelled on a log10 scale is decided by the loader, not by
+    # the library-level inventory: within one library some targets are
+    # log-transformed and some are not, and reading the library's flag turns
+    # a clay content in g/kg into a nonsensical fold-error. The loader's own
+    # predicate is therefore the authority here.
+    try:
+        from src.data.datasets import _LOG_TARGET
+    except Exception:
+        _LOG_TARGET = None
+    cvrows = df[df["rule"] == "cv_argmin"] if "rule" in df.columns else None
+    if cvrows is not None and len(cvrows):
+        g = cvrows.groupby("dataset").agg(
+            reported=("estimate", "mean"),
+            deployed=("true_new_group_loss", "mean"),
+            tier=("tier", "first"))
+        V["analyst_terms"] = {}
+        for key, row in g.iterrows():
+            info = meta.get(key, {}) or {}
+            tgt = info.get("target")
+            logged = bool(_LOG_TARGET(tgt)) if (_LOG_TARGET and tgt) else False
+            rec = {"tier": str(row["tier"]),
+                   "target": str(tgt) if tgt else "",
+                   "reported": _fmt(row["reported"], 4),
+                   "deployed": _fmt(row["deployed"], 4),
+                   "log10": logged}
+            if logged:
+                # RMSE e on a log10 scale is a typical multiplicative error of
+                # 10**e, which an analyst reads as "within a factor of x".
+                rec["reported_fold"] = _fmt(10.0 ** float(row["reported"]), 2)
+                rec["deployed_fold"] = _fmt(10.0 ** float(row["deployed"]), 2)
+                rec["reported_pct"] = _fmt(
+                    100.0 * (10.0 ** float(row["reported"]) - 1.0), 0)
+                rec["deployed_pct"] = _fmt(
+                    100.0 * (10.0 ** float(row["deployed"]) - 1.0), 0)
+            V["analyst_terms"][key] = rec
+
+    # ---- the decomposition under both aggregation tiers
+    # The headline figures aggregate over the primary tier, one problem per
+    # library, so that no sample contributes to two units. That is a choice,
+    # and a reviewer is entitled to ask whether it makes the result. This
+    # recomputes the relative terms over every prediction problem as well, so
+    # the answer is in the paper rather than in a reply to a referee.
+    p = os.path.join(results_dir, "decomposition.csv")
+    if os.path.exists(p):
+        dd = pd.read_csv(p)
+        den = dd["median_out_all_candidates"].to_numpy(dtype=float)
+        has = np.abs(den) > 1e-9
+        terms = {
+            "total": (dd["rand_selected_true_out"]
+                      - dd["cv_rand_min"]).to_numpy(dtype=float),
+            "select": (dd["rand_selected_true_in"]
+                       - dd["cv_rand_min"]).to_numpy(dtype=float),
+            "shift": dd["mean_shift_all_candidates"].to_numpy(dtype=float),
+        }
+        terms["interaction"] = (
+            (dd["rand_selected_true_out"]
+             - dd["rand_selected_true_in"]).to_numpy(dtype=float)
+            - terms["shift"])
+        tiers = {"primary": has & (dd["tier"] == "primary").to_numpy(),
+                 "all": has}
+        V["decomp_tiers"] = {}
+        for tname, mask in tiers.items():
+            if mask.sum() < 3:
+                continue
+            rec = {"n": int(mask.sum())}
+            for k, v in terms.items():
+                r = 100.0 * v[mask] / den[mask]
+                rec[k] = _fmt(float(np.mean(r)), 1)
+                rec[k + "_median"] = _fmt(float(np.median(r)), 1)
+            rec["holds"] = bool(float(np.mean(100.0 * terms["shift"][mask]
+                                              / den[mask]))
+                                > float(np.mean(100.0 * terms["select"][mask]
+                                                / den[mask])))
+            rec["holds_median"] = bool(
+                float(np.median(100.0 * terms["shift"][mask] / den[mask]))
+                > float(np.median(100.0 * terms["select"][mask] / den[mask])))
+            V["decomp_tiers"][tname] = rec
+        V["decomp_tiers_agree"] = all(
+            r["holds"] and r["holds_median"]
+            for r in V["decomp_tiers"].values())
+
     # ---- minimum detectable effect
     p = os.path.join(results_dir, "power_analysis.csv")
     if os.path.exists(p):

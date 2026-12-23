@@ -42,6 +42,8 @@ VARIANT_LABEL = {
     "quebec_4_blocks": "Qu\u00e9bec: four spatial blocks",
     "quebec_12_blocks": "Qu\u00e9bec: twelve spatial blocks",
     "quebec_no_binning": "Qu\u00e9bec: full spectral resolution",
+    "quebec_soil_neural_grid": "Qu\u00e9bec: neural family added to the grid",
+    "sers_devices_neural_grid": "SERS: neural family added to the grid",
     "neospectra_alt_assignment": ("NeoSpectra: second admissible "
                                   "instrument-unit assignment"),
 }

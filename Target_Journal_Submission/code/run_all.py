@@ -10,6 +10,8 @@ Stages (select with --stages, default all):
     sim         controlled simulation study (E6)
     seeds       seed-replication subset (E7)
     stats       statistical analysis
+    recheck     recompute the headline numbers from the stored matrices with
+                independent code, and fail if they disagree with the analysis
     figures     figures and tables
 
 Everything is written under ``--out`` (default ``../results``) and the figure
@@ -177,7 +179,13 @@ def stage_seeds(args, out):
     import pandas as pd
     logdir = os.path.join(out, "experiment_logs")
     rows = []
-    picks = ([pr for pr in PROBLEMS if pr[0] in ("quebec_SOM", "sers_devices")]
+    # austrian_SOC is included because it is the one primary problem whose
+    # sample cap actually binds: the Quebec and NeoSpectra libraries are used
+    # whole, so nothing the seed controls reaches the rules there and their
+    # replicate spread is exactly zero by construction. A seed sweep that only
+    # covered those would report a stability the design does not establish.
+    picks = ([pr for pr in PROBLEMS
+              if pr[0] in ("quebec_SOM", "sers_devices", "austrian_SOC")]
              if args.mode == "full"
              else [pr for pr in PROBLEMS if pr[0] == "quebec_SOM"])
     for problem in picks:
@@ -283,7 +291,14 @@ def stage_robust(args, out):
     ds = subsample_grouped(ds, N_CAP[args.mode]["neospectra"], MASTER_SEED)
     go(ds, "neospectra_alt_assignment", grid="quick")
 
-    # (g) full spectral resolution, to test whether the declared compute budget
+    # (g) a candidate grid that includes a neural model family, to test whether
+    #     the conclusions are confined to classical chemometric model classes.
+    #     A reviewer is entitled to ask; the honest answer is a measurement.
+    for key in ["quebec_soil", "sers_devices"]:
+        ds = get_dataset(key, args.data_root, args.mode, MASTER_SEED)
+        go(ds, f"{key}_neural_grid", grid="quick_nn")
+
+    # (h) full spectral resolution, to test whether the declared compute budget
     #     (adjacent-channel averaging) is what produces the null results.  The
     #     Quebec library is used because it is small enough to run unbinned, and
     #     the reduced grid keeps the cost of 2151 variables affordable.
@@ -295,6 +310,26 @@ def stage_robust(args, out):
     pd.DataFrame(dec).to_csv(os.path.join(out, "robustness_decomposition.csv"),
                              index=False)
     print(f"[robust] wrote {len(rows)} rows")
+
+
+def stage_recheck(args, out):
+    """Recompute the headline numbers from the stored matrices, independently.
+
+    The manuscript's numbers come from statistics.json; this re-derives them
+    from the group-by-candidate matrices with code that shares nothing with
+    the analysis package, and fails if the two disagree. It is a stage rather
+    than a loose script so that a partial re-run cannot leave a stale
+    statistics file behind a freshly built document.
+    """
+    import subprocess
+    here = os.path.dirname(os.path.abspath(__file__))
+    script = os.path.join(here, "scripts", "recompute_independently.py")
+    r = subprocess.run([sys.executable, "-I", "-W", "ignore", script,
+                        "--results", out], check=False)
+    if r.returncode != 0:
+        raise SystemExit("[recheck] the independent recomputation disagrees "
+                         "with the shipped analysis; do not build documents "
+                         "from this results directory")
 
 
 def stage_cost(args, out):
@@ -387,7 +422,7 @@ def stage_figures(args, out):
 STAGES = {"data": stage_data, "main": stage_main, "sim": stage_sim,
           "seeds": stage_seeds, "robust": stage_robust, "cost": stage_cost,
           "posthoc": stage_posthoc, "stats": stage_stats,
-          "figures": stage_figures}
+          "recheck": stage_recheck, "figures": stage_figures}
 
 
 def main() -> int:
