@@ -326,10 +326,29 @@ def stage_recheck(args, out):
     script = os.path.join(here, "scripts", "recompute_independently.py")
     r = subprocess.run([sys.executable, "-I", "-W", "ignore", script,
                         "--results", out], check=False)
-    if r.returncode != 0:
+    if r.returncode == 1:
         raise SystemExit("[recheck] the independent recomputation disagrees "
                          "with the shipped analysis; do not build documents "
                          "from this results directory")
+    if r.returncode == 2:
+        # The recomputation agrees with the shipped numbers, but a substantive
+        # claim does not hold in this results directory. In a full run that is
+        # a finding and must stop the build; in a quick run it is expected,
+        # because the reduced grids and sample caps leave the selection term
+        # relatively larger. Quick mode exercises the pipeline and does not
+        # reproduce the findings, which is stated in the module docstring and
+        # in the README.
+        if args.mode == "quick":
+            print("[recheck] recomputation agrees with the shipped numbers; "
+                  "the substantive claims are not expected to hold at "
+                  "quick-mode grid sizes and are not checked here")
+        else:
+            raise SystemExit("[recheck] the recomputation agrees with the "
+                             "shipped numbers, but a substantive claim does "
+                             "not hold on these results; do not build "
+                             "documents asserting it")
+    if r.returncode not in (0, 1, 2):
+        raise SystemExit(f"[recheck] unexpected exit status {r.returncode}")
 
 
 def stage_cost(args, out):

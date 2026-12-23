@@ -98,6 +98,18 @@ out close together and the document builder refuses to run, because the title's 
 claim is not supported by those numbers. That refusal is the guard working, not a defect.
 Use `--mode full` to reproduce the paper.
 
+The `recheck` stage behaves accordingly, and its two kinds of failure should not be
+confused. A **disagreement** means the independent recomputation and the shipped numbers
+differ, which is always a defect and always stops the run. A **claim that does not hold**
+means the two agree but a substantive statement is not supported by that results
+directory - typically that the shift term no longer exceeds the selection term after one
+prediction problem is dropped. In a full run that stops the build, because a document
+would otherwise assert it. In a quick run it is reported and allowed: at nine candidates
+per grid the selection term is relatively larger by construction, so the claim is not
+expected to hold and is not being tested. A quick run of this repository prints two such
+lines, for the gas-sensor array and the Québec library, with the recomputation itself in
+exact agreement (identity error 1.1e-16, per-group maximum difference 0.000e+00).
+
 The manuscript builder refuses to produce a document if the abstract exceeds the
 journal's word limit, if a citation key is absent from the verified bibliography, if the
 results do not support the ordering claim the title makes, or if any selection rule beats

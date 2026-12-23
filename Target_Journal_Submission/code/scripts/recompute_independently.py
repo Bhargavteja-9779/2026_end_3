@@ -12,7 +12,10 @@ definitions, in code that shares nothing with the analysis package except
 numpy and scipy.
 
 It then compares what it gets with what the shipped statistics file says, and
-exits non-zero on any disagreement beyond floating-point tolerance. A silent
+exits 1 on any disagreement beyond floating-point tolerance between this code
+and the shipped numbers, and 2 when the two agree but a substantive claim does
+not hold on the results in that directory - two different things, which earlier
+versions of this script reported with one word. A silent
 change in the analysis code, or a stale statistics file left behind by a
 partial re-run, both fail here.
 
@@ -126,6 +129,7 @@ def main() -> int:
           f"{len({r[0] for r in rows})} prediction problems")
 
     fail = 0
+    claim_fail = 0
 
     # 1. the identity must telescope, group by group
     resid = arr["total"] - (arr["select"] + arr["shift"] + arr["inter"])
@@ -163,8 +167,8 @@ def main() -> int:
 
     # 3. the ordering the title asserts, recomputed from scratch
     if float(arr["shift"].mean()) <= float(arr["select"].mean()):
-        print("  [FAIL] the shift term does not exceed the selection term")
-        fail += 1
+        print("  [CLAIM] the shift term does not exceed the selection term")
+        claim_fail += 1
     else:
         print("[recompute] shift exceeds selection on the raw axis: yes")
 
@@ -175,8 +179,8 @@ def main() -> int:
     print(f"[recompute] relative: shift {rel_shift.mean():.1f} % vs selection "
           f"{rel_select.mean():.1f} % (n = {int(ok_scale.sum())})")
     if rel_shift.mean() <= rel_select.mean():
-        print("  [FAIL] the ordering does not hold on the scale-free axis")
-        fail += 1
+        print("  [CLAIM] the ordering does not hold on the scale-free axis")
+        claim_fail += 1
 
     tags = np.array([r[0] for r in rows])
     for drop in sorted(set(tags)):
@@ -185,11 +189,11 @@ def main() -> int:
             continue
         s = float(np.mean(100.0 * arr["shift"][keep] / arr["scale"][keep]))
         e = float(np.mean(100.0 * arr["select"][keep] / arr["scale"][keep]))
-        mark = "ok" if s > e else "FAIL"
+        mark = "ok" if s > e else "does not hold"
         print(f"[recompute]   without {drop:16s} shift {s:5.1f} % vs "
               f"selection {e:5.1f} %  {mark}")
         if s <= e:
-            fail += 1
+            claim_fail += 1
 
     # 5. the argmin itself, checked against the shipped per-group table
     import csv as _csv
@@ -260,14 +264,24 @@ def main() -> int:
                 print("  [FAIL] a rule beats current practice after a "
                       "Bonferroni-corrected test; the paper's negative claim "
                       "does not hold")
-                fail += 1
+                claim_fail += 1
 
     print()
     if fail:
-        print(f"[recompute] {fail} disagreement(s) with the shipped analysis")
+        print(f"[recompute] {fail} disagreement(s) with the shipped analysis: "
+              "this code and the shipped numbers do not match")
         return 1
     print("[recompute] the shipped analysis is reproduced from the stored "
           "matrices by independent code")
+    if claim_fail:
+        print(f"[recompute] {claim_fail} substantive claim(s) do not hold in "
+              "this results directory. That is not a disagreement between "
+              "this code and the shipped numbers, which agree; it is a "
+              "statement about these results. In a quick-mode run it is the "
+              "expected outcome, because the reduced grids and sample caps "
+              "leave the selection term relatively larger - quick mode "
+              "exercises the pipeline, it does not reproduce the findings.")
+        return 2
     return 0
 
 

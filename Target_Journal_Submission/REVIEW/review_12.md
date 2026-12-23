@@ -150,12 +150,14 @@ mechanisms" in one sentence. Small counts are now spelled throughout it.
 
 | Check | Result |
 |---|---|
-| `pytest tests -q` | 107 passed |
+| `pytest tests -q` | 108 passed |
 | `audit_claims.py` | every number traces to a result file or a declared design constant |
 | `audit_consistency.py` | 54 cross-references resolve; every exhibit accounted for |
 | Title-claim guard | holds on raw and relative scales, leaving out any one problem, and on both aggregation tiers |
 | Negative-claim guard | no rule beats current practice at the stated threshold |
 | Abstract length | 247 words against the journal's 250 limit |
+| Full pipeline, `--mode quick` from scratch | every stage completed, no errors, about eleven minutes |
+| Internal-key sweep, all three documents | none |
 | Rendered-text diff after the asterisk fix | two characters, both restored asterisks |
 | Rendered-text diff after the underscore fix | subscripts restored in 9 paragraphs of Sections 2.2-2.4; no intended emphasis lost |
 | Symbol-form check, all three documents | no symbol appears in two forms |
@@ -298,6 +300,34 @@ a proportion, needs no such caveat). Section 4.10 led with pooled absolute losse
 of 8.7503, 8.0233 and 11.5937 for the split-half oracle, the naive oracle and
 current practice; it now leads with the scale-free fractions, which were already
 computed, and gives the pooled means afterwards marked as mixed units.
+
+## F18 — The verification tool reported the wrong kind of failure (serious, found by running it)
+
+A full end-to-end run in quick mode - the pipeline's own smoke test - ended with:
+
+> `[recheck] the independent recomputation disagrees with the shipped analysis; do not
+> build documents from this results directory`
+
+The recomputation did not disagree with anything. Every recomputed term matched the
+shipped statistics exactly, the identity held to 1.1e-16 and the per-group maximum
+difference was 0.000e+00. What had happened is that two of the substantive claims - that
+the shift term still exceeds the selection term after dropping the gas-sensor array, and
+after dropping the Québec library - do not hold at quick-mode grid sizes, which is
+expected, because nine candidates per grid leave the selection term relatively larger by
+construction.
+
+The tool was counting two different things in one tally and reporting both with the word
+"disagrees". A reader of that message would have concluded the analysis code was broken.
+
+**Fixed** by separating them. A disagreement between this code and the shipped numbers
+exits 1 and always stops the run. A substantive claim that does not hold exits 2, and the
+message says in terms that the two agree and that this is a statement about the results
+rather than about the code. The stage treats exit 2 as fatal in a full run, because a
+document would otherwise assert the claim, and as expected-and-allowed in a quick run. The
+README now explains the two kinds of failure and what a quick run prints. The full-mode
+recheck still exits 0 on the shipped results.
+
+A quick run then completed every stage with no errors in about eleven minutes.
 
 ## Two suspicions that were checked and dismissed
 
