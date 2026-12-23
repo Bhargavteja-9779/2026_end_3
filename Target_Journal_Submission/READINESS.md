@@ -11,7 +11,8 @@ verification that the journal's website refuses to automated clients.
 
 - **The experiments are complete and were run, not described.** Eleven prediction problems
   across five public libraries, 82 held-out measurement groups of which 38 are primary; a
-  simulation over a design grid; nine robustness variants; two problems at three seeds;
+  simulation over a design grid; eleven robustness variants, two of which add a
+  neural model family to the candidate grid; three problems at three seeds;
   eight post-hoc analyses; a cost record. All outputs are in `results/`.
 - **The central finding is measured and robust.** Deployment optimism splits exactly
   (identity error 1.4e-14) into a selection term of +0.0006 loss units (0.6 % of the

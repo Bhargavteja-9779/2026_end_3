@@ -143,9 +143,15 @@ def _make_model(fam: str, prm: Dict[str, object], task: str, seed: int,
         M = MLPRegressor if reg else MLPClassifier
         return M(hidden_layer_sizes=tuple(prm["hidden"]),
                  alpha=float(prm["alpha"]), activation="relu",
-                 learning_rate_init=1e-3, max_iter=400, early_stopping=True,
-                 n_iter_no_change=12, validation_fraction=0.15,
+                 learning_rate_init=1e-3, max_iter=4000, early_stopping=True,
+                 n_iter_no_change=20, validation_fraction=0.15,
                  random_state=seed)
+        # max_iter is deliberately generous. At 400 every fit stopped on the
+        # iteration limit rather than on the early-stopping criterion, which
+        # would have made the variant a test of an under-trained network
+        # instead of a test of the model family. With the limit raised, the
+        # fits stop when the held-out slice of the training fold stops
+        # improving, which is the intended behaviour.
     raise ValueError(f"unknown model family {fam}")
 
 

@@ -2099,6 +2099,47 @@ def results_robust(V):
             "held-out groups; current practice remained optimistic throughout, "
             f"by {rec.get('mean_optimism_cv_argmin', 'n/a')} loss units in "
             "that variant.")
+    nn = V.get("neural")
+    if nn:
+        q = nn.get("quebec_soil_neural_grid")
+        sv = nn.get("sers_devices_neural_grid")
+        bits = []
+        if q:
+            bits.append(
+                "On the Qu\u00e9bec library the cross-validated minimum "
+                f"selected a network on {q['n_ref_picked_network']} of "
+                f"{q['n_groups']} held-out groups, and networks accounted for "
+                f"{q['pct_picked_network']} % of all selections made by all "
+                "rules in that variant, so the family was competitive rather "
+                "than present for form's sake")
+        if sv:
+            bits.append(
+                "on the SERS library it was selected almost never "
+                f"({sv['pct_picked_network']} % of selections), the "
+                "regularised linear classifier remaining the best candidate")
+        out.append(
+            "One of those variants deserves separate comment, because it "
+            "addresses the scope of the whole study rather than one design "
+            "choice. Every grid screened in the main analysis is a grid of "
+            "classical chemometric pipelines, and a reader is entitled to ask "
+            "whether the conclusions survive the addition of a model family "
+            "from outside that tradition. A small feed-forward network was "
+            "therefore added to the candidate grid on two libraries, one "
+            "regression and one classification, bringing those grids to "
+            f"{(q or sv)['n_candidates']} candidates. " + "; ".join(bits) +
+            ". The conclusion did not change in either case: on Qu\u00e9bec "
+            f"current practice deployed a pipeline with loss "
+            f"{q['ref_loss'] if q else 'n/a'} and the best of the thirteen "
+            f"rules {q['best_rule_loss'] if q else 'n/a'}, a difference of "
+            "the same negligible order as in the main analysis, and current "
+            "practice remained optimistic by "
+            f"{q['ref_optimism'] if q else 'n/a'} loss units. The "
+            "decomposition and the ranking are therefore not artefacts of "
+            "restricting attention to classical model families, at least for "
+            "a network small enough to be fitted on a few hundred spectra per "
+            "group. Larger architectures, in particular convolutional "
+            "networks trained on raw spectra, remain outside what this "
+            "compute budget could screen.")
     out.append(
         "The reduced-grid analyses are the most informative of these, "
         "because the theory predicts that selection effects weaken as the "
@@ -2259,11 +2300,15 @@ def limitations_text(V):
         "uniformly and before any model was fitted, so they cannot favour a "
         "rule, but the absolute losses reported here are not the best "
         "attainable on these datasets and should not be read as benchmark "
-        "results for the underlying analytical problems. Deep-learning "
-        "pipelines now common in spectroscopy were not included in the grid; "
-        "whether they are more or less group-stable than the classical "
-        "pipelines screened here is an open question that this framework can "
-        "answer and this study does not.",
+        "results for the underlying analytical problems. The main grids are "
+        "grids of classical chemometric pipelines. A small feed-forward "
+        "network was added to the grid on two libraries as a robustness "
+        "variant (Section 4.12), where it was competitive on one of them and "
+        "changed no conclusion, but the larger architectures now common in "
+        "spectroscopy - convolutional networks trained on raw spectra above "
+        "all - were beyond this compute budget. Whether those are more or "
+        "less group-stable than the pipelines screened here is an open "
+        "question that this framework can answer and this study does not.",
 
         "**Replication.** The primary replication is across held-out "
         "deployment groups rather than across random seeds. Seed sensitivity "
@@ -2273,7 +2318,7 @@ def limitations_text(V):
                      f"problem{'s' if n != 1 else ''} only")(
             len(set(V.get("seed_problems_deterministic", []))
                 | set(V.get("seed_problems_varying", []))) or 2)
-        + (f", with {V.get('seed_n', 3)} seeds each. The across-seed standard "
+        + (f", with {_word(V.get('seed_n', 3)).lower()} seeds each. The across-seed standard "
            f"deviation of mean deployment loss was at most "
            f"{V['seed_sd_max']} loss units"
            if "seed_sd_max" in V else "")

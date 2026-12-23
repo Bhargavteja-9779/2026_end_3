@@ -305,6 +305,36 @@ def collect(results_dir: str) -> Dict[str, object]:
             V["seed_problems_varying"] = sorted(
                 str(k) for k, v in per.items() if float(v) > 0.0)
 
+    # ---- the neural-grid variant: was the test vacuous or not?
+    # A variant that adds a model family outside classical chemometrics only
+    # tests the paper's scope if that family is actually competitive. Whether
+    # it was chosen is therefore collected alongside the loss.
+    p = os.path.join(results_dir, "robustness.csv")
+    if os.path.exists(p):
+        rbd = pd.read_csv(p)
+        neural = rbd[rbd["variant"].astype(str).str.contains("neural_grid")]
+        if len(neural):
+            V["neural"] = {}
+            for var, sub in neural.groupby("variant"):
+                ref = sub[sub["rule"] == "cv_argmin"]
+                is_mlp = sub["selected_label"].astype(str).str.contains("mlp")
+                ref_mlp = ref["selected_label"].astype(str).str.contains("mlp")
+                V["neural"][str(var)] = {
+                    "n_groups": int(len(ref)),
+                    "n_candidates": (int(ref["n_candidates"].iloc[0])
+                                     if len(ref) else None),
+                    "ref_loss": _fmt(ref["true_new_group_loss"].mean(), 4),
+                    "ref_optimism": _fmt(ref["optimism"].mean(), 4),
+                    "n_ref_picked_network": int(ref_mlp.sum()),
+                    "pct_picked_network": _fmt(100.0 * is_mlp.mean(), 1),
+                    "best_rule_loss": _fmt(
+                        sub.groupby("rule")["true_new_group_loss"]
+                           .mean().min(), 4),
+                    "best_rule": str(
+                        sub.groupby("rule")["true_new_group_loss"]
+                           .mean().idxmin()),
+                }
+
     # ---- the group-count sweep, summarised within problems
     # A mean over the sweep's rows is not comparable: the problems reach
     # different maximum group counts (all eleven support G = 3, only the

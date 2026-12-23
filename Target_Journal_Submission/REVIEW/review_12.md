@@ -152,7 +152,7 @@ mechanisms" in one sentence. Small counts are now spelled throughout it.
 |---|---|
 | `pytest tests -q` | 107 passed |
 | `audit_claims.py` | every number traces to a result file or a declared design constant |
-| `audit_consistency.py` | 52 cross-references resolve; every exhibit accounted for |
+| `audit_consistency.py` | 54 cross-references resolve; every exhibit accounted for |
 | Title-claim guard | holds on raw and relative scales, leaving out any one problem, and on both aggregation tiers |
 | Negative-claim guard | no rule beats current practice at the stated threshold |
 | Abstract length | 247 words against the journal's 250 limit |
@@ -309,11 +309,56 @@ is reported in Section 4.1. They are recorded here because a review round that
 lists only confirmed defects gives no sense of how many suspicions were raised
 and discarded, and because neither was changed.
 
+## F16 — The scope variant was run and had to be re-run before it meant anything (serious)
+
+The variant that adds a neural model family to the candidate grid - registered
+after round 11 but not then executed - was run during this round. On its first
+execution every network fit stopped on the iteration limit rather than on the
+early-stopping criterion: `max_iter=400` produced a convergence warning on every
+single fit. Reported as it stood, the variant would have been a test of an
+under-trained network rather than of the model family, while still producing
+numbers that looked like an answer to the scope objection.
+
+The limit was raised to 4000, the cached runs deleted so that nothing was
+reused, and the variant re-run from scratch. The re-run produced no convergence
+warnings.
+
+The second question was whether the test bites at all: a model family that is
+never selected tests nothing. It does. On the Québec library the cross-validated
+minimum selected a network on 6 of 8 held-out groups, and networks accounted for
+69.2 % of all selections by all rules. On SERS the network was selected in 1.5 %
+of cases and the regularised linear classifier remained better. Both are
+reported, including the one where the network lost.
+
+The conclusion is unchanged: on Québec current practice deployed a pipeline with
+loss 0.1394 against 0.1329 for the best of the thirteen rules, the same
+negligible order as the main analysis, with current practice still optimistic by
+0.0040 loss units.
+
+The manuscript's limitation was rewritten accordingly. It no longer says that
+deep-learning pipelines "were not included in the grid", which is now false; it
+says that the main grids are classical, that a small network was added on two
+libraries as a variant and changed no conclusion, and that the larger
+architectures - convolutional networks on raw spectra above all - were beyond this
+compute budget.
+
+## F17 — Numerals where the document spells counts (minor)
+
+"with 3 seeds each" and "all 11 support G = 3" both printed numerals in prose
+that spells small counts elsewhere. Both now go through the same word-spelling
+helper as the rest.
+
 ## What this round did not resolve
 
-The neural-grid robustness variant is registered in `run_all.py` and its
-candidate builder is tested, but it has not been executed, so no statement about
-it appears anywhere in the manuscript. The limitation that deep-learning
-pipelines were not screened therefore stands exactly as written. The seed sweep
-over the third problem was still running when this file was written; the
-manuscript continues to report the two-problem figure until it lands.
+Both items that were outstanding when this file was first written have since
+landed: the neural-grid variant ran (F16) and the seed sweep over the third
+problem completed, raising the largest across-seed standard deviation of mean
+deployment loss from 0.0067 to 0.0176 loss units, which the manuscript now
+reports.
+
+What remains outside the study is unchanged and is stated in the limitations
+rather than here: convolutional architectures on raw spectra, a seed-by-problem
+factorial, and any claim that no better selection rule exists. The journal's
+impact factor and JCR quartile remain unverifiable from this environment - a
+second attempt against three sources on 2026-12-23 returned HTTP 403 from all
+three - and the journal record says so plainly.

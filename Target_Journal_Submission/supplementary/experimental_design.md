@@ -247,3 +247,38 @@ The figures above are produced by `src/statistics/audit.py` and stored in
 manuscript, so that every number the text prints has a machine-generated source.
 A test asserts that the wording in Section 3.1 agrees with the stored ratio for
 every library, so no future change can reinstate a claim the numbers deny.
+
+## The neural-grid variant
+
+Every candidate grid in the main analysis is a grid of classical chemometric
+pipelines. To test whether the conclusions depend on that restriction, a small
+feed-forward network (`MLPRegressor`/`MLPClassifier`, one or two hidden layers,
+early stopping on a slice held out inside the training fold) was added to the
+grid on two libraries - Québec VNIR for regression and multi-instrument SERS for
+classification - taking those grids from 9 to 18 candidates.
+
+Two decisions about this variant are worth recording.
+
+First, the iteration limit. At `max_iter=400` every fit stopped on the iteration
+limit rather than on the early-stopping criterion, which would have made the
+variant a test of an under-trained network rather than of the model family. The
+limit was raised to 4000 and the variant re-run from scratch, with the cached
+runs deleted so nothing was reused; the re-run produced no convergence warnings
+and the networks stop when the internal held-out slice stops improving.
+
+Second, whether the test bites. A model family that is never selected tests
+nothing. On the Québec library the cross-validated minimum selected a network on
+6 of 8 held-out groups and networks accounted for 69.2 % of all selections by all
+rules, so the family was genuinely competitive. On SERS it was selected in 1.5 %
+of cases, the regularised linear classifier remaining better. The result is
+reported for both, including the one where the network lost.
+
+The conclusion is unchanged in both: on Québec current practice deployed a
+pipeline with loss 0.1394 against 0.1329 for the best of the thirteen rules, the
+same negligible order as the main analysis, with current practice still
+optimistic by 0.0040 loss units.
+
+What this does **not** cover is the larger architectures now common in
+spectroscopy, convolutional networks on raw spectra above all. Those were beyond
+the compute budget, and the limitation in the manuscript says so in those terms
+rather than claiming that no neural model was tried.

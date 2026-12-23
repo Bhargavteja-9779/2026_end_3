@@ -8184,6 +8184,279 @@
   "seed_replicates": {
     "per_seed": [
       {
+        "dataset": "austrian_SOC",
+        "seed": 20260101,
+        "rule": "bbc_group",
+        "mean_true": 0.1629123443,
+        "mean_optimism": -0.0048870341
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260101,
+        "rule": "bbc_sample",
+        "mean_true": 0.1629123443,
+        "mean_optimism": -0.0031207964
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260101,
+        "rule": "cv_argmin",
+        "mean_true": 0.1629123443,
+        "mean_optimism": 0.0201209883
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260101,
+        "rule": "geb_select",
+        "mean_true": 0.1629123443,
+        "mean_optimism": 0.0094348591
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260101,
+        "rule": "median_group",
+        "mean_true": 0.1456331342,
+        "mean_optimism": -0.00796346
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260101,
+        "rule": "nested_logo",
+        "mean_true": 0.1629123443,
+        "mean_optimism": -0.0006926559
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260101,
+        "rule": "one_se",
+        "mean_true": 0.1713722946,
+        "mean_optimism": -0.0037989363
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260101,
+        "rule": "rank_mean",
+        "mean_true": 0.1681297786,
+        "mean_optimism": 0.0253248713
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260101,
+        "rule": "sd_penalty_0.25",
+        "mean_true": 0.1653336974,
+        "mean_optimism": 0.0207686361
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260101,
+        "rule": "sd_penalty_0.5",
+        "mean_true": 0.1653336974,
+        "mean_optimism": 0.0207686361
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260101,
+        "rule": "sd_penalty_1",
+        "mean_true": 0.2020943727,
+        "mean_optimism": 0.039958719
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260101,
+        "rule": "tt_correct",
+        "mean_true": 0.1629123443,
+        "mean_optimism": -0.0034841047
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260101,
+        "rule": "worst_group",
+        "mean_true": 0.2016924587,
+        "mean_optimism": 0.0335934845
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260202,
+        "rule": "bbc_group",
+        "mean_true": 0.186150149,
+        "mean_optimism": 0.0258420384
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260202,
+        "rule": "bbc_sample",
+        "mean_true": 0.186150149,
+        "mean_optimism": 0.0377460545
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260202,
+        "rule": "cv_argmin",
+        "mean_true": 0.186150149,
+        "mean_optimism": 0.0527033305
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260202,
+        "rule": "geb_select",
+        "mean_true": 0.1805893476,
+        "mean_optimism": 0.0309010181
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260202,
+        "rule": "median_group",
+        "mean_true": 0.1642263066,
+        "mean_optimism": 0.0226720332
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260202,
+        "rule": "nested_logo",
+        "mean_true": 0.186150149,
+        "mean_optimism": 0.0322585357
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260202,
+        "rule": "one_se",
+        "mean_true": 0.1839348941,
+        "mean_optimism": 0.0276336013
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260202,
+        "rule": "rank_mean",
+        "mean_true": 0.182000307,
+        "mean_optimism": 0.0472938202
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260202,
+        "rule": "sd_penalty_0.25",
+        "mean_true": 0.1937773609,
+        "mean_optimism": 0.0596697983
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260202,
+        "rule": "sd_penalty_0.5",
+        "mean_true": 0.1937773609,
+        "mean_optimism": 0.0596697983
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260202,
+        "rule": "sd_penalty_1",
+        "mean_true": 0.1977330205,
+        "mean_optimism": 0.0503238595
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260202,
+        "rule": "tt_correct",
+        "mean_true": 0.186150149,
+        "mean_optimism": 0.0293148976
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260202,
+        "rule": "worst_group",
+        "mean_true": 0.1953997872,
+        "mean_optimism": 0.0450465223
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260303,
+        "rule": "bbc_group",
+        "mean_true": 0.1668784003,
+        "mean_optimism": 0.0032966272
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260303,
+        "rule": "bbc_sample",
+        "mean_true": 0.1668784003,
+        "mean_optimism": 0.0024821466
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260303,
+        "rule": "cv_argmin",
+        "mean_true": 0.1668784003,
+        "mean_optimism": 0.0292593992
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260303,
+        "rule": "geb_select",
+        "mean_true": 0.1668784003,
+        "mean_optimism": 0.0162852692
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260303,
+        "rule": "median_group",
+        "mean_true": 0.1419915616,
+        "mean_optimism": -0.0038789866
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260303,
+        "rule": "nested_logo",
+        "mean_true": 0.1668784003,
+        "mean_optimism": 0.0142572515
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260303,
+        "rule": "one_se",
+        "mean_true": 0.1750413915,
+        "mean_optimism": 0.0070876204
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260303,
+        "rule": "rank_mean",
+        "mean_true": 0.1674837778,
+        "mean_optimism": 0.0297537858
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260303,
+        "rule": "sd_penalty_0.25",
+        "mean_true": 0.1668784003,
+        "mean_optimism": 0.0292593992
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260303,
+        "rule": "sd_penalty_0.5",
+        "mean_true": 0.1975951091,
+        "mean_optimism": 0.0535769412
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260303,
+        "rule": "sd_penalty_1",
+        "mean_true": 0.2033623367,
+        "mean_optimism": 0.0482220583
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260303,
+        "rule": "tt_correct",
+        "mean_true": 0.1668784003,
+        "mean_optimism": 0.0064095881
+      },
+      {
+        "dataset": "austrian_SOC",
+        "seed": 20260303,
+        "rule": "worst_group",
+        "mean_true": 0.1898676757,
+        "mean_optimism": 0.0350549132
+      },
+      {
         "dataset": "quebec_SOM",
         "seed": 20260101,
         "rule": "bbc_group",
@@ -8731,6 +9004,97 @@
       }
     ],
     "across_seed_sd": [
+      {
+        "dataset": "austrian_SOC",
+        "rule": "bbc_group",
+        "mean": 0.1719802979,
+        "std": 0.012430644,
+        "count": 3
+      },
+      {
+        "dataset": "austrian_SOC",
+        "rule": "bbc_sample",
+        "mean": 0.1719802979,
+        "std": 0.012430644,
+        "count": 3
+      },
+      {
+        "dataset": "austrian_SOC",
+        "rule": "cv_argmin",
+        "mean": 0.1719802979,
+        "std": 0.012430644,
+        "count": 3
+      },
+      {
+        "dataset": "austrian_SOC",
+        "rule": "geb_select",
+        "mean": 0.1701266974,
+        "std": 0.0092753807,
+        "count": 3
+      },
+      {
+        "dataset": "austrian_SOC",
+        "rule": "median_group",
+        "mean": 0.1506170008,
+        "std": 0.0119258193,
+        "count": 3
+      },
+      {
+        "dataset": "austrian_SOC",
+        "rule": "nested_logo",
+        "mean": 0.1719802979,
+        "std": 0.012430644,
+        "count": 3
+      },
+      {
+        "dataset": "austrian_SOC",
+        "rule": "one_se",
+        "mean": 0.1767828601,
+        "std": 0.0064598189,
+        "count": 3
+      },
+      {
+        "dataset": "austrian_SOC",
+        "rule": "rank_mean",
+        "mean": 0.1725379545,
+        "std": 0.0082010009,
+        "count": 3
+      },
+      {
+        "dataset": "austrian_SOC",
+        "rule": "sd_penalty_0.25",
+        "mean": 0.1753298196,
+        "std": 0.015994698,
+        "count": 3
+      },
+      {
+        "dataset": "austrian_SOC",
+        "rule": "sd_penalty_0.5",
+        "mean": 0.1855687225,
+        "std": 0.0176277049,
+        "count": 3
+      },
+      {
+        "dataset": "austrian_SOC",
+        "rule": "sd_penalty_1",
+        "mean": 0.2010632433,
+        "std": 0.0029529174,
+        "count": 3
+      },
+      {
+        "dataset": "austrian_SOC",
+        "rule": "tt_correct",
+        "mean": 0.1719802979,
+        "std": 0.012430644,
+        "count": 3
+      },
+      {
+        "dataset": "austrian_SOC",
+        "rule": "worst_group",
+        "mean": 0.1956533072,
+        "std": 0.0059164667,
+        "count": 3
+      },
       {
         "dataset": "quebec_SOM",
         "rule": "bbc_group",
