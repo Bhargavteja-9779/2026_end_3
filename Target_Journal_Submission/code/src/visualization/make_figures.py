@@ -38,6 +38,26 @@ DS_LABEL = {"gas_drift": "Gas sensor array\n(10 batches)",
             "austrian_soil": "Austrian NIR soil\n(6 campaign years)",
             "quebec_soil": "Québec VNIR soil\n(8 spatial blocks)",
             "sers_devices": "Multi-instrument SERS\n(5 spectrometers)"}
+# Compact labels for the problem keys the secondary tier introduces. The
+# library labels above carry group counts; these deliberately do not, because
+# the number of groups differs between properties of the same library (a
+# property is only kept where a group has enough measurements of it).
+DS_SHORT = {"gas_drift": "Gas sensor array",
+            "sers_devices": "Multi-instrument SERS",
+            "austrian_soil": "Austrian NIR soil",
+            "quebec_soil": "Qu\u00e9bec VNIR soil",
+            "austrian_SOC": "Austrian SOC",
+            "austrian_pH": "Austrian pH",
+            "austrian_P": "Austrian phosphorus",
+            "quebec_SOM": "Qu\u00e9bec SOM",
+            "quebec_clay": "Qu\u00e9bec clay",
+            "quebec_pH": "Qu\u00e9bec pH"}
+
+
+def _short(k: str) -> str:
+    return DS_SHORT.get(k, DS_LABEL.get(k, k).split("\n")[0])
+
+
 CB = ["#4477AA", "#EE6677", "#228833", "#CCBB44", "#66CCEE", "#AA3377", "#BBBBBB"]
 
 
@@ -143,7 +163,7 @@ def fig_optimism(df: pd.DataFrame, st: Dict, figdir: str):
                color=CB[i % len(CB)], label=_lab(r).replace("\n", " "))
     ax.axhline(0, color="0.3", lw=0.8)
     ax.set_xticks(range(len(dsk)))
-    ax.set_xticklabels([DS_LABEL.get(d, d).split("\n")[0] for d in dsk],
+    ax.set_xticklabels([_short(d) for d in dsk],
                        rotation=20, ha="right", fontsize=6)
     ax.set_ylabel("mean optimism")
     ax.set_title("(b) By benchmark", loc="left")
@@ -152,12 +172,32 @@ def fig_optimism(df: pd.DataFrame, st: Dict, figdir: str):
 
 
 def fig_decomposition(dec: pd.DataFrame, figdir: str):
+    """The decomposition on the scale-free axis.
+
+    Both panels are drawn as a percentage of the median candidate's loss on the
+    same held-out group.  Drawn in raw loss units the figure is a picture of
+    one problem: clay content is modelled in g/kg, so its RMSE is of order 100
+    while every other problem's loss is of order 0.1, and a shared axis then
+    shows nothing but clay.  The denominator does not depend on which candidate
+    a rule selected and is common to all three terms, so the components still
+    sum to the total after dividing by it.
+    """
     d = dec.copy()
     # positive = over-optimistic; total = select + shift_avg + interaction
     d["select"] = d["rand_selected_true_in"] - d["cv_rand_min"]
     d["shift_avg"] = d["mean_shift_all_candidates"]
     d["interaction"] = d["shift_rand_selected"] - d["mean_shift_all_candidates"]
     d["total"] = d["rand_selected_true_out"] - d["cv_rand_min"]
+    den = d["median_out_all_candidates"].to_numpy(dtype=float)
+    ok = np.abs(den) > 1e-9
+    for c in ("select", "shift_avg", "interaction", "total",
+              "mean_shift_all_candidates", "shift_rand_selected"):
+        v = d[c].to_numpy(dtype=float).copy()
+        with np.errstate(divide="ignore", invalid="ignore"):
+            v = 100.0 * v / den
+        v[~ok] = np.nan
+        d[c] = v
+    d = d[ok]
 
     fig, axes = plt.subplots(1, 2, figsize=(7.1, 2.8),
                              gridspec_kw={"width_ratios": [1.1, 1]})
@@ -180,9 +220,9 @@ def fig_decomposition(dec: pd.DataFrame, figdir: str):
             label="total optimism")
     ax.axhline(0, color="0.3", lw=0.8)
     ax.set_xticks(range(len(dsk)))
-    ax.set_xticklabels([DS_LABEL.get(k, k).split("\n")[0] for k in dsk],
+    ax.set_xticklabels([_short(k) for k in dsk],
                        rotation=20, ha="right", fontsize=6)
-    ax.set_ylabel("loss units")
+    ax.set_ylabel("% of median candidate's loss")
     ax.set_title("(a) Decomposition of deployment optimism", loc="left")
     ax.legend(fontsize=5.5, frameon=False)
 
@@ -191,14 +231,14 @@ def fig_decomposition(dec: pd.DataFrame, figdir: str):
         g = d[d["dataset"] == k]
         ax.scatter(g["mean_shift_all_candidates"], g["shift_rand_selected"],
                    s=16, color=CB[i % len(CB)], alpha=.8,
-                   label=DS_LABEL.get(k, k).split("\n")[0], edgecolors="none")
+                   label=_short(k), edgecolors="none")
     lim = np.nanpercentile(np.r_[d["mean_shift_all_candidates"],
                                  d["shift_rand_selected"]], [1, 99])
     pad = 0.08 * (lim[1] - lim[0] + 1e-9)
     ax.plot([lim[0] - pad, lim[1] + pad], [lim[0] - pad, lim[1] + pad],
             color="0.4", lw=0.8, ls="--")
-    ax.set_xlabel("shift penalty, average candidate")
-    ax.set_ylabel("shift penalty, selected candidate")
+    ax.set_xlabel("shift penalty, average candidate (%)")
+    ax.set_ylabel("shift penalty, selected candidate (%)")
     ax.set_title("(b) Selected pipelines are more shift-fragile", loc="left")
     ax.legend(fontsize=5.5, frameon=False, loc="upper left")
     _save(fig, figdir, "fig3_decomposition")
@@ -462,7 +502,7 @@ def tables(st: Dict, inv: Dict, df: pd.DataFrame, dec: pd.DataFrame,
     for dsk, per in st["rules"]["per_dataset"].items():
         for r in RULE_ORDER:
             if r in per:
-                rows.append([DS_LABEL.get(dsk, dsk).replace("\n", " "),
+                rows.append([_short(dsk),
                              _lab(r).replace("\n", " "),
                              f"{per[r]['mean_true_loss']:.4f}",
                              f"{per[r]['mean_optimism']:+.4f}", per[r]["n"]])

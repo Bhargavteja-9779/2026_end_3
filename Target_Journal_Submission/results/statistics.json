@@ -3644,6 +3644,73 @@
       "n_changed_selection": 29,
       "frac_changed_selection": 1.0
     },
+    "relative_leave_one_problem_out": {
+      "austrian_SOC": {
+        "n_units": 23,
+        "select_bias_randcv_pct": {
+          "mean": 2.58945188941806,
+          "median": 1.8895505750945099
+        },
+        "mean_shift_all_candidates_pct": {
+          "mean": 39.42373530231718,
+          "median": 28.972937902009484
+        },
+        "total_optimism_randcv_pct": {
+          "mean": 48.989531415894504,
+          "median": 38.00770568403894
+        },
+        "shift_exceeds_selection": true
+      },
+      "gas_drift": {
+        "n_units": 19,
+        "select_bias_randcv_pct": {
+          "mean": 1.5079914143472355,
+          "median": 1.9929854212360671
+        },
+        "mean_shift_all_candidates_pct": {
+          "mean": 22.65016187297228,
+          "median": 2.333747346231883
+        },
+        "total_optimism_randcv_pct": {
+          "mean": 20.763487161201475,
+          "median": 21.18781661441008
+        },
+        "shift_exceeds_selection": true
+      },
+      "quebec_SOM": {
+        "n_units": 21,
+        "select_bias_randcv_pct": {
+          "mean": -0.08180534505154972,
+          "median": 0.32681070900596015
+        },
+        "mean_shift_all_candidates_pct": {
+          "mean": 38.021578835824926,
+          "median": 44.28716693149334
+        },
+        "total_optimism_randcv_pct": {
+          "mean": 44.28859362323725,
+          "median": 44.251399942452515
+        },
+        "shift_exceeds_selection": true
+      },
+      "sers_devices": {
+        "n_units": 24,
+        "select_bias_randcv_pct": {
+          "mean": 1.3760908587574179,
+          "median": 1.9412679981652885
+        },
+        "mean_shift_all_candidates_pct": {
+          "mean": 16.40307941462905,
+          "median": 16.91555195409322
+        },
+        "total_optimism_randcv_pct": {
+          "mean": 33.15170763970892,
+          "median": 31.857515907446256
+        },
+        "shift_exceeds_selection": true
+      }
+    },
+    "shift_exceeds_selection_without_any_one_problem": true,
     "per_dataset": {
       "austrian_P": {
         "total_optimism_randcv": 0.06058157106899294,
@@ -3996,6 +4063,137 @@
       "n_changed_selection": 55,
       "frac_changed_selection": 1.0
     },
+    "relative_leave_one_problem_out": {
+      "austrian_P": {
+        "n_units": 50,
+        "select_bias_randcv_pct": {
+          "mean": 3.4098843047028606,
+          "median": 2.3026177930152083
+        },
+        "mean_shift_all_candidates_pct": {
+          "mean": 15.990321918124046,
+          "median": 9.075772122330491
+        },
+        "total_optimism_randcv_pct": {
+          "mean": 26.17553598526318,
+          "median": 22.729962879841572
+        },
+        "shift_exceeds_selection": true
+      },
+      "austrian_SOC": {
+        "n_units": 49,
+        "select_bias_randcv_pct": {
+          "mean": 4.334263748003196,
+          "median": 2.6122501647943492
+        },
+        "mean_shift_all_candidates_pct": {
+          "mean": 18.105282245055882,
+          "median": 16.093596438135634
+        },
+        "total_optimism_randcv_pct": {
+          "mean": 28.830881431874197,
+          "median": 23.04510103046945
+        },
+        "shift_exceeds_selection": true
+      },
+      "austrian_pH": {
+        "n_units": 50,
+        "select_bias_randcv_pct": {
+          "mean": 2.7148861828790505,
+          "median": 1.9412679981652885
+        },
+        "mean_shift_all_candidates_pct": {
+          "mean": 16.663199311507313,
+          "median": 12.46596798817231
+        },
+        "total_optimism_randcv_pct": {
+          "mean": 25.396287658822057,
+          "median": 22.729962879841572
+        },
+        "shift_exceeds_selection": true
+      },
+      "gas_drift": {
+        "n_units": 45,
+        "select_bias_randcv_pct": {
+          "mean": 4.069017686564511,
+          "median": 2.820768869628198
+        },
+        "mean_shift_all_candidates_pct": {
+          "mean": 9.490757581616151,
+          "median": 2.333747346231883
+        },
+        "total_optimism_randcv_pct": {
+          "mean": 15.796524402435525,
+          "median": 16.7274358374765
+        },
+        "shift_exceeds_selection": true
+      },
+      "quebec_SOM": {
+        "n_units": 47,
+        "select_bias_randcv_pct": {
+          "mean": 3.283946776053145,
+          "median": 1.8895505750945099
+        },
+        "mean_shift_all_candidates_pct": {
+          "mean": 16.565773823325316,
+          "median": 9.54354078475479
+        },
+        "total_optimism_randcv_pct": {
+          "mean": 25.950101031240234,
+          "median": 22.4148247292137
+        },
+        "shift_exceeds_selection": true
+      },
+      "quebec_clay": {
+        "n_units": 47,
+        "select_bias_randcv_pct": {
+          "mean": 3.330129927868813,
+          "median": 1.8895505750945099
+        },
+        "mean_shift_all_candidates_pct": {
+          "mean": 16.76515518555402,
+          "median": 15.388395191589831
+        },
+        "total_optimism_randcv_pct": {
+          "mean": 26.779082883344365,
+          "median": 22.4148247292137
+        },
+        "shift_exceeds_selection": true
+      },
+      "quebec_pH": {
+        "n_units": 47,
+        "select_bias_randcv_pct": {
+          "mean": 3.395537473590942,
+          "median": 1.9929854212360671
+        },
+        "mean_shift_all_candidates_pct": {
+          "mean": 18.94952443324314,
+          "median": 16.093596438135634
+        },
+        "total_optimism_randcv_pct": {
+          "mean": 29.4107957685473,
+          "median": 28.814012735250696
+        },
+        "shift_exceeds_selection": true
+      },
+      "sers_devices": {
+        "n_units": 50,
+        "select_bias_randcv_pct": {
+          "mean": 3.64716174177098,
+          "median": 2.3026177930152083
+        },
+        "mean_shift_all_candidates_pct": {
+          "mean": 8.33447460240126,
+          "median": 6.793797992243299
+        },
+        "total_optimism_randcv_pct": {
+          "mean": 22.438245018346333,
+          "median": 22.018031143293666
+        },
+        "shift_exceeds_selection": true
+      }
+    },
+    "shift_exceeds_selection_without_any_one_problem": true,
     "per_dataset": {
       "austrian_P": {
         "total_optimism_randcv": 0.06058157106899294,

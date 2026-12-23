@@ -206,6 +206,26 @@ def collect(results_dir: str) -> Dict[str, object]:
             "mean": _fmt(t["mean"], 4),
             "ci": f"[{_fmt(t['ci95'][0], 4)}, {_fmt(t['ci95'][1], 4)}]",
         }
+    # Leave-one-problem-out on the scale-free terms, which a ratio to a small
+    # denominator could otherwise dominate.
+    loo = dd.get("relative_leave_one_problem_out", {})
+    if loo:
+        V["loo_holds"] = bool(
+            dd.get("shift_exceeds_selection_without_any_one_problem", False))
+        V["loo_n_problems"] = len(loo)
+        shifts = [r["mean_shift_all_candidates_pct"]["mean"] for r in loo.values()]
+        sels = [r["select_bias_randcv_pct"]["mean"] for r in loo.values()]
+        V["loo_min_shift"] = _fmt(min(shifts), 1)
+        V["loo_max_select"] = _fmt(max(sels), 1)
+        worst = min(loo.items(),
+                    key=lambda kv: (kv[1]["mean_shift_all_candidates_pct"]["mean"]
+                                    - kv[1]["select_bias_randcv_pct"]["mean"]))
+        V["loo_worst_problem"] = worst[0]
+        V["loo_worst_shift"] = _fmt(
+            worst[1]["mean_shift_all_candidates_pct"]["mean"], 1)
+        V["loo_worst_select"] = _fmt(
+            worst[1]["select_bias_randcv_pct"]["mean"], 1)
+        V["loo_worst_n"] = worst[1]["n_units"]
     V["n_units_no_relative_scale"] = int(dd.get("n_units_no_relative_scale", 0))
     V["k_eff_bound"] = _fmt(dd.get("k_eff_bound_mean"), 1)
     V["k_eff_frac_of_bound"] = _fmt(dd.get("k_eff_fraction_of_bound_mean"), 2)

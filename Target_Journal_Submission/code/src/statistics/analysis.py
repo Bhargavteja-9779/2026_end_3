@@ -373,6 +373,29 @@ def analyse_decomposition(dec: pd.DataFrame, agg_tier: str = "primary") -> Dict:
         d_agg["total_optimism_randcv"], d_agg["total_optimism_logocv"],
         "random_cv", "group_cv")
 
+    # Leave-one-problem-out on the scale-free terms. A ratio to the median
+    # candidate's loss is unstable where that loss is near zero, which happens
+    # on the SERS problem because most spectrometers are classified almost
+    # perfectly. Dropping each problem in turn shows whether the ordering of
+    # the two mechanisms depends on any single one.
+    out["relative_leave_one_problem_out"] = {}
+    for drop in sorted(d_agg["dataset"].unique()):
+        sub = d_agg[d_agg["dataset"] != drop]
+        rec = {"n_units": int(len(sub))}
+        for col in ("select_bias_randcv_pct", "mean_shift_all_candidates_pct",
+                    "total_optimism_randcv_pct"):
+            v = sub[col].to_numpy(dtype=float)
+            v = v[np.isfinite(v)]
+            rec[col] = {"mean": float(v.mean()) if v.size else float("nan"),
+                        "median": float(np.median(v)) if v.size else float("nan")}
+        rec["shift_exceeds_selection"] = bool(
+            rec["mean_shift_all_candidates_pct"]["mean"]
+            > rec["select_bias_randcv_pct"]["mean"])
+        out["relative_leave_one_problem_out"][drop] = rec
+    out["shift_exceeds_selection_without_any_one_problem"] = bool(all(
+        r["shift_exceeds_selection"]
+        for r in out["relative_leave_one_problem_out"].values()))
+
     out["per_dataset"] = {}
     for dsk, g in d.groupby("dataset"):
         out["per_dataset"][dsk] = {

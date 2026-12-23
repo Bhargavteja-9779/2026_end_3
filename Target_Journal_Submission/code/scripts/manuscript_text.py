@@ -104,6 +104,13 @@ def title_claim_holds(V):
         p_se = float(V["select_bias_randcv_pct"]["mean_raw"])
         msgs.append(f"relative: shift {p_sh:+.1f}% vs selection {p_se:+.1f}%")
         ok = ok and p_sh > p_se
+    # The paper states that the ordering survives dropping any one prediction
+    # problem. If it stops surviving, the statement is false and the build
+    # must stop, exactly as it does when the headline ordering reverses.
+    if "loo_holds" in V:
+        msgs.append("holds leaving out any one problem: "
+                    f"{'yes' if V['loo_holds'] else 'NO'}")
+        ok = ok and bool(V["loo_holds"])
     return ok, "; ".join(msgs)
 
 
@@ -1143,6 +1150,21 @@ def results_e1(V):
         f"{V.get('n_units_no_relative_scale', 0)} unit(s) whose median "
         "candidate achieved a loss of exactly zero admit no relative scale and "
         "are excluded from the relative figures alone.",
+
+        "A ratio is unstable where its denominator is small, and on the "
+        "multi-instrument SERS problem most spectrometers are classified "
+        "almost perfectly, so the median candidate's loss there is close to "
+        "zero and the relative terms for that problem are correspondingly "
+        "large. Two checks bound the consequences. The median over units is "
+        f"{V['mean_shift_all_candidates_pct']['median']} % for the shift term "
+        f"against {V['select_bias_randcv_pct']['median']} % for the selection "
+        "term, so the ordering does not depend on a few inflated ratios. And "
+        f"dropping each of the {V.get('loo_n_problems', 0)} prediction "
+        "problems in turn leaves the shift term the larger of the two in every "
+        f"case: at its narrowest, with {V.get('loo_worst_problem', 'n/a')} "
+        f"removed, {V.get('loo_worst_shift', 'n/a')} % against "
+        f"{V.get('loo_worst_select', 'n/a')} % over "
+        f"{V.get('loo_worst_n', 'n/a')} remaining units.",
 
         "Per prediction problem the mean optimism of this procedure was "
         + "; ".join(f"{k} {v['total_opt']}" for k, v in V["per_dataset"].items())
