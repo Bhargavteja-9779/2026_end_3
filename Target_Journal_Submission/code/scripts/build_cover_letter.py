@@ -20,6 +20,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Cm, Pt
 
 from build_manuscript import _set_base_style, para
+from manuscript_text import _word
 from manuscript_text import TITLE
 from src.statistics.report_values import collect
 
@@ -103,7 +104,8 @@ def main():
       "loss of whatever any rule selects is known exactly, every rule is "
       f"scored on identical fitted models, and no rule can be favoured by the "
       f"evaluation. The study covers {V['n_units']} held-out deployment groups "
-      f"across {V.get('n_libraries', 5)} public libraries and five distinct "
+      f"across {_word(V.get('n_libraries', 5)).lower()} public libraries "
+      "and five distinct "
       "shift mechanisms, including unit-to-unit variation between nominally "
       "identical low-cost handheld spectrometers.")
 
@@ -166,7 +168,8 @@ def main():
 
     P("We also state plainly what the study does not establish. We make no "
       "claim of state of the art, and no claim that no better selection rule "
-      f"exists - only that none of thirteen, on {V.get('n_libraries', 5)} "
+      f"exists - only that none of thirteen, on "
+      f"{_word(V.get('n_libraries', 5)).lower()} "
       "libraries, beat the "
       "minimum by more than the bounds we report. The findings are specific to "
       "grids of classical chemometric pipelines; deep-learning pipelines were "
@@ -176,7 +179,7 @@ def main():
       "secondary analysis whose confidence intervals resample whole spectral "
       "libraries so that shared spectra are not mistaken for replication.")
 
-    P(f"All {V.get('n_libraries', 5)} libraries are public and openly "
+    P(f"All {_word(V.get('n_libraries', 5)).lower()} libraries are public and openly "
       "licensed; we redistribute none "
       "of them, and the accompanying code downloads each from its original "
       "archive and records its checksum. The complete analysis is reproduced "

@@ -696,7 +696,7 @@ def introduction_text(V):
         "all three; (ii) test whether *any* of thirteen selection rules, "
         "including an empirical-Bayes rule constructed specifically for the "
         "group-level winner's curse, deploys a better pipeline than the "
-        "cross-validated minimum; (iii) derive and verify the condition that "
+        "cross-validated minimum; (iii) derive and test the condition that "
         "determines whether the group-level winner's curse bites at all; and "
         "(iv) quantify how much of the apparent gap to the best candidate is "
         "real rather than the oracle's own selection luck.",
@@ -2036,8 +2036,9 @@ def results_practice(V):
 
         "Second, do not spend computation on nested cross-validation or "
         "bootstrap bias correction in order to fix pipeline-selection bias in "
-        "a screen of this kind. The term they correct was small on all four "
-        "libraries, and they cannot change which pipeline is deployed. If a "
+        "a screen of this kind. The term they correct was small on all "
+        f"{_word(V.get('n_libraries', 5)).lower()} libraries, and they "
+        "cannot change which pipeline is deployed. If a "
         "study's candidates are genuinely near-tied - which the separation "
         "ratio of Eq. (5) makes checkable before any decision is taken - the "
         "conclusion may differ, and that is the situation in which those "
@@ -2074,8 +2075,9 @@ def results_practice(V):
 
 def limitations_text(V):
     return [
-        "**The scope of the null results.** What is shown is that, on four "
-        f"public libraries and {V['n_units']} held-out deployment groups, no "
+        "**The scope of the null results.** What is shown is that, on "
+        f"{_word(V.get('n_libraries', 5)).lower()} public libraries and "
+        f"{V['n_units']} held-out deployment groups, no "
         "criterion computable from the group-by-candidate loss matrix deploys "
         "a materially better pipeline than the cross-validated minimum. It is "
         "not shown that no such criterion exists. The bounds reported in "
@@ -2111,7 +2113,7 @@ def limitations_text(V):
         "**Group definitions are partly a modelling choice.** The gas-sensor "
         "batches and the SERS instruments are given by the data. The Austrian "
         "campaign years are given, but sites recur across years, which Section "
-        "4.10 addresses. The Qu\u00e9bec spatial blocks were constructed by "
+        "4.12 addresses. The Qu\u00e9bec spatial blocks were constructed by "
         "clustering coordinates, and a different number of blocks would give a "
         "different G; this is the standard ambiguity of spatial "
         "cross-validation [roberts2017] rather than anything specific to this "
@@ -2145,7 +2147,12 @@ def limitations_text(V):
 
         "**Replication.** The primary replication is across held-out "
         "deployment groups rather than across random seeds. Seed sensitivity "
-        "was checked on two problems only"
+        # The number of problems in the seed sweep must follow the results,
+        # not a sentence written when there were two.
+        + (lambda n: f"was checked on {_word(n).lower()} "
+                     f"problem{'s' if n != 1 else ''} only")(
+            len(set(V.get("seed_problems_deterministic", []))
+                | set(V.get("seed_problems_varying", []))) or 2)
         + (f", with {V.get('seed_n', 3)} seeds each. The across-seed standard "
            f"deviation of mean deployment loss was at most "
            f"{V['seed_sd_max']} loss units"
@@ -2178,11 +2185,16 @@ def limitations_text(V):
         "errors are reported there. A root-mean-square error on a log10 scale "
         "cannot be back-transformed into concentration units as a function of "
         "itself, and the per-sample predictions that an honest "
-        "back-transformation would need are not retained, so none is given. "
-        "Table 2 reports the reference spread of each held-out group and the "
-        "resulting ratio of performance to deviation instead, which is the "
-        "comparison a laboratory uses, and the pH variant of Section 4.12 "
-        "repeats the analysis on a target that is not transformed at all.",
+        "back-transformation would need are not retained, so no figure in "
+        "concentration units is given. What a log10 error does support is a "
+        "multiplicative statement, since an error of e on that scale "
+        "corresponds to a factor of 10**e, and Section 4.1 restates the "
+        "reported and deployed figures that way; a factor is not a "
+        "concentration, and the two should not be confused. Table 2 reports "
+        "the reference spread of each held-out group and the resulting ratio "
+        "of performance to deviation as well, which is the comparison a "
+        "laboratory uses, and the pH and clay problems are not transformed "
+        "at all.",
 
         "**No claim of state of the art is made.** The comparison is against "
         "the established selection and bias-correction rules named in Section "

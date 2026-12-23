@@ -90,7 +90,17 @@ def h(doc, text, level=1, space_before=12):
     return p
 
 
-_MD = re.compile(r"(\*\*[^*]+\*\*|\*[^*]+\*|_[^_]+_)")
+# Emphasis markup. A single asterisk opens italics only where Markdown would
+# let it: at the start or after a space or opening bracket, and closing only
+# before a space, punctuation or the end. Without that restriction an
+# asterisk used as mathematical notation pairs with the next one anywhere in
+# the paragraph, so "L*(k)" and "g*" render as "L(k)" and "g" with the prose
+# between them silently italicised - the notation of Eq. (1) is then not the
+# notation of the sentence that discusses it.
+_MD = re.compile(
+    r"(\*\*[^*]+\*\*"
+    r"|(?<![^\s(\[])\*[^\s*](?:[^*]*[^\s*])?\*(?![A-Za-z0-9(\[])"
+    r"|_[^_]+_)")
 
 
 def para(doc, text, indent=False, size=12, spacing=2.0, align=None,

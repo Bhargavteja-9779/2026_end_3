@@ -1,0 +1,136 @@
+# Review round 12 — post-revision adversarial pass
+
+**Date:** 2026-12-23
+**Scope:** the manuscript, supplement and cover letter as rebuilt after round 11,
+read as a hostile referee would read the rendered DOCX rather than the source.
+**Standing rule:** every finding below was fixed, and every audit re-run, before
+this file was written. Nothing here is a to-do list.
+
+---
+
+## F1 — Typesetting silently destroyed the paper's mathematical notation (serious)
+
+Equation (1) defines the deployment loss `L*(k)` as an expectation over an unseen
+measurement group `g*`. In the rendered document that sentence read:
+
+> "where the expectation is over new measurement groups g. Published practice
+> estimates L(k̂) by the cross-validated loss of the selected candidate."
+
+Both asterisks had been deleted and the prose between them silently italicised.
+The cause was the builders' inline-markup rule: a single asterisk opened italics
+anywhere, so an asterisk used as notation paired with the next one in the
+paragraph and both were consumed as delimiters. The symbol in the equation was
+therefore not the symbol in the sentence that discusses it — `L*`, the quantity
+the whole paper is about, printed as `L`, a different quantity in this paper's
+own notation.
+
+This is the kind of defect that survives every numerical audit, because no number
+is wrong. It was found only by reading the rendered output.
+
+**Fixed** by requiring Markdown's flanking rule: a single asterisk opens italics
+only at the start of a span or after a space or opening bracket, and closes only
+before a space, punctuation or the end. Rebuilding changed exactly two characters
+in the whole document — the two lost asterisks — so no intended emphasis was
+broken. Pinned by `tests/test_markup.py`, which checks the notation survives,
+that no prose is italicised between two notation asterisks, and that genuine
+bold lead-ins and genuine italics still render.
+
+## F2 — A cross-reference pointed at the wrong section (serious)
+
+The limitations said that recurring Austrian sampling sites are addressed by
+"Section 4.10". Section 4.10 is the headroom analysis. The variant that forces
+every site into a single campaign year is Section 4.12, which is what the
+leakage-audit paragraph in Section 3.1 correctly cites. The consistency audit
+checks that a referenced section exists and is numbered sequentially; it cannot
+check that the reference is apt, so this passed every automated check.
+
+**Fixed**: the reference now reads 4.12.
+
+## F3 — Two stale library counts contradicted the conclusions (serious)
+
+After the fifth library was added, two sentences still said four: the limitations
+opened "on four public libraries and 38 held-out deployment groups", and the
+practice section said the corrected term "was small on all four libraries". The
+conclusions, abstract and Table 1 all said five. A referee comparing the
+limitations with the conclusions would have found the paper contradicting itself
+about its own evidence base.
+
+**Fixed**: both counts are now derived from `problem_meta.json`, as the rest of
+the document already was. The figure 1 caption, which said "the four spectral
+libraries", was corrected the same way and now also says "instrument libraries",
+since one of the five is a gas-sensor array and not a spectral library at all.
+
+## F4 — A hard-coded count would have gone stale again (moderate)
+
+The replication limitation stated that seed sensitivity "was checked on two
+problems only". The seed sweep now covers three. Rather than edit the number,
+the sentence now counts the problems present in the seed results, so it cannot
+drift from them again.
+
+## F5 — The new analytical restatement contradicted an existing limitation (moderate)
+
+Section 4.1 now restates the optimism as a multiplicative factor for the
+log-transformed properties. The limitations said flatly that a log10
+root-mean-square error "cannot be back-transformed into concentration units",
+which a referee would read as contradicting the new paragraph.
+
+Both statements are true and they are about different things, so the limitation
+now says so explicitly: concentration units cannot be recovered without the
+per-sample predictions, which are not retained, but a multiplicative factor can,
+because an error of e on a log10 scale corresponds to a factor of 10^e. The text
+adds that a factor is not a concentration and the two should not be confused.
+
+## F6 — The first draft of that restatement printed a clay content to four decimals (moderate)
+
+"an expectation of 87.6938 g kg-1" is not how an analyst writes a clay content,
+and it implied a precision the measurement does not have. The paragraph now
+rounds per quantity — one decimal for g/kg, two for pH, three for an error rate —
+and the repeated fold-error clause was compressed into one.
+
+## F7 — A fold-error was computed from the wrong transform flag (serious, caught before publication)
+
+The first version of this restatement read the target transform from the
+library-level inventory. Within one library some targets are log-transformed and
+some are not, so Québec clay — which is modelled in g/kg — was treated as
+logarithmic and reported as a fold-error of 10^87.7, a number with 88 digits. The
+transform is now resolved by the loader's own predicate applied to that problem's
+target column, which is what actually decided the transform when the data were
+built. Three problems changed classification as a result.
+
+## F8 — "Derive and verify" overstated what was done (minor)
+
+The introduction's list of contributions promised to "derive and verify" the
+condition for the group-level winner's curse. What Section 4.6 does is test it:
+the separation ratio predicts the selection term across real groups and across
+the simulation grid, with the correlations and intervals reported. "Verify"
+implies something stronger than a correlational test on 36 groups.
+
+**Fixed**: "derive and test".
+
+## F9 — The cover letter mixed numerals and words (minor)
+
+The editor's first page said "across 5 public libraries and five distinct shift
+mechanisms" in one sentence. Small counts are now spelled throughout it.
+
+---
+
+## Checks re-run after the fixes
+
+| Check | Result |
+|---|---|
+| `pytest tests -q` | 100 passed |
+| `audit_claims.py` | every number traces to a result file or a declared design constant |
+| `audit_consistency.py` | 52 cross-references resolve; every exhibit accounted for |
+| Title-claim guard | holds on raw and relative scales, leaving out any one problem, and on both aggregation tiers |
+| Negative-claim guard | no rule beats current practice at the stated threshold |
+| Abstract length | 247 words against the journal's 250 limit |
+| Rendered-text diff after the markup fix | two characters, both restored asterisks |
+
+## What this round did not resolve
+
+The neural-grid robustness variant is registered in `run_all.py` and its
+candidate builder is tested, but it has not been executed, so no statement about
+it appears anywhere in the manuscript. The limitation that deep-learning
+pipelines were not screened therefore stands exactly as written. The seed sweep
+over the third problem was still running when this file was written; the
+manuscript continues to report the two-problem figure until it lands.
