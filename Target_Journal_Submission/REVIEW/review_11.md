@@ -103,6 +103,33 @@ with the reason).
 
 ---
 
+## F7 — Two sentences that no longer matched the numbers they described
+
+**The finding.** The power section said "an effect twice the size of the one observed
+would have been detected four times in five". That was true when the minimum detectable
+effect was about twice the observed selection term; with the fifth library added it is
+about thirteen times, and the sentence had become a quiet understatement of the paper's
+own result while reading like a measurement. The same section named only the loosest of
+the rule bounds and described a single rule with plural grammar.
+
+**The fix.** The sentence no longer asserts a ratio it does not compute. The rule bounds
+are reported as a range with both ends named and the rule that attains each, with the
+reason a rarely-acting rule gets a tight bound. The singular case is written in the
+singular. Table S5 now gives each robustness variant a readable label instead of its
+internal key, which was the last place in either document where a key leaked into the text.
+
+## F8 — A reference for the new library that could not be tied to the deposit
+
+**The finding.** A new library invites a citation to the paper describing it. Crossref
+returned no publication that can be tied to this Zenodo deposit, and inventing one is the
+failure mode this project exists to avoid.
+
+**The fix.** The deposit itself is cited by DOI in the data-availability statement, as the
+other datasets are. One verified paper (Crossref match score 1.00) is cited for the narrow
+claim its title supports — that handheld near-infrared instruments are being applied to
+farm-scale soil carbon monitoring — and nothing more is attributed to it. The reference
+audit now covers 35 of 35 entries, all verified cleanly.
+
 ## What this round did not find
 
 No error in the decomposition identity (it still telescopes to 1.4e-14 over 38 units), no

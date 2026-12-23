@@ -33,6 +33,20 @@ def _name(r):
     return RULE_NAME.get(r, r)
 
 
+VARIANT_LABEL = {
+    "austrian_nested_blocks": "Austrian: every site forced into one year",
+    "austrian_zone_groups": "Austrian: grouped by environmental zone",
+    "austrian_pH_target": "Austrian: pH as the target",
+    "quebec_soil_small_grid": "Qu\u00e9bec: candidate grid reduced",
+    "sers_devices_small_grid": "SERS: candidate grid reduced",
+    "quebec_4_blocks": "Qu\u00e9bec: four spatial blocks",
+    "quebec_12_blocks": "Qu\u00e9bec: twelve spatial blocks",
+    "quebec_no_binning": "Qu\u00e9bec: full spectral resolution",
+    "neospectra_alt_assignment": ("NeoSpectra: second admissible "
+                                  "instrument-unit assignment"),
+}
+
+
 def _pname(k):
     return PROBLEM_NAME.get(k, str(k).replace("_", " "))
 
@@ -186,7 +200,7 @@ def main():
     # ---------------------------------------------------------------- S5
     h(doc, "S5. Robustness variants", 2)
     if V.get("robust"):
-        rows = [[var,
+        rows = [[VARIANT_LABEL.get(var, var.replace("_", " ")),
                  str(rec.get("mean_gain", "n/a")),
                  str(rec.get("pct_rel", "n/a")),
                  f"{rec.get('n_better', '-')}/{rec.get('n_total', '-')}",

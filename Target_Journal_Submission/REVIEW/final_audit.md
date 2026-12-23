@@ -13,7 +13,7 @@ below was verified by running something, not by recollection. The commands are i
 | No number in the manuscript was typed by hand | `scripts/audit_claims.py` matches every numeric token in the built document against the values collected from the result files, the generated tables and a declared list of design constants | "every number in the manuscript traces to a result file or to a declared design constant" |
 | That check is not vacuous | A sentence with an invented figure was inserted into a copy of the document | The audit reported the number and exited non-zero |
 | No experiment is reported that was not run | Every figure in the text is substituted from `results/statistics.json`, which is written by the analysis stages; a missing input makes the build fail rather than fall back | Build succeeds only with the definitive results present |
-| No citation is invented | `scripts/verify_references.py` resolves every entry against Crossref | 34/34 verified cleanly; 34/34 cited |
+| No citation is invented | `scripts/verify_references.py` resolves every entry against Crossref | 35/35 verified cleanly; 35/35 cited |
 | No claimed statistical significance is invented | p-values come from the stored analysis; the two claims the paper rests on are enforced at build time | Title guard and negative-claim guard both pass (below) |
 | No claim of state of the art | Swept the built document for "state of the art", "novel", "proves", "guarantee", "always", "optimal", "outperform", "first to" | Every hit is a disclaimer or an ordinary descriptive use |
 
@@ -88,8 +88,8 @@ numbers come from `--mode full`.
 
 ## 6. Internal consistency
 
-`scripts/audit_consistency.py`: "45 cross-references resolve; 8 figures and 5 tables in
-the manuscript, 1 and 7 in the supplement; numbering sequential; every exhibit accounted
+`scripts/audit_consistency.py`: "51 cross-references resolve; 8 figures and 5 tables in
+the manuscript, 1 and 9 in the supplement; numbering sequential; every exhibit accounted
 for". Figure and table files are named for their display number; supplementary exhibits
 carry an `S`.
 

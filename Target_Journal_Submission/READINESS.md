@@ -29,7 +29,7 @@ verification that the journal's website refuses to automated clients.
   build fails if the data ever stop supporting the headline ordering.
 - **Nothing is fabricated, and that is checked rather than asserted.** Every number in
   the document traces to a machine-generated result file; the check was verified to catch
-  an injected number. All 34 references resolve against Crossref and all are cited.
+  an injected number. All 35 references resolve against Crossref and all are cited.
 - **There is a positive, usable contribution, not only a measurement.** The separation
   ratio is tested as a predictor and works: Spearman -0.47 across the real deployment
   groups (p = 0.0040) and -0.77 across the simulation design grid (p = 5.2e-05). An

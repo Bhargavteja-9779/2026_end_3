@@ -26,6 +26,9 @@ MAILTO = "research-agent@example.org"
 
 # key -> (title as cited, expected year or None)
 WANTED: Dict[str, tuple] = {
+    "sanderman2025": (
+        "Application of a Handheld Near Infrared Spectrophotometer to "
+        "Farm-Scale Soil Carbon Monitoring", 2025),
     # --- selection bias / validation methodology
     "tibshirani2009": ("A bias correction for the minimum error rate in cross-validation", 2009),
     "tsamardinos2018": ("Bootstrapping the out-of-sample predictions for efficient and accurate cross-validation", 2018),

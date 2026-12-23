@@ -910,7 +910,8 @@ def data_text(V):
               "neospectra": ("NeoSpectra handheld NIR soil spectral "
                              "library")}.get(k, k)
         cite = {"gas_drift": " [vergara2012, rodriguezlujan2014]",
-                "austrian_soil": " [fohrafellner2026]"}.get(k, "")
+                "austrian_soil": " [fohrafellner2026]",
+                "neospectra": " [sanderman2025]"}.get(k, "")
         la = s.get("leakage_audit", {})
         if s["task"] == "classification":
             extra = (" Class composition differs markedly between groups "
@@ -1466,9 +1467,9 @@ def results_power(V):
             f"detectable effect was {V['mde_select']} loss units, "
             f"{V.get('mde_select_pct', 'n/a')} % of the median candidate's "
             f"loss, against an observed {V['select_bias_randcv']['mean']}. "
-            "The term is therefore bounded, not merely unresolved: an effect "
-            "twice the size of the one observed would have been detected four "
-            "times in five."
+            "The term is therefore bounded, not merely unresolved: the "
+            "smallest effect this design would reliably have seen is itself a "
+            "small fraction of the loss at stake."
             + (f" The measurement-group shift term is "
                f"{V['shift_over_mde']} times that minimum detectable effect, "
                "so had selection bias been as large as the mechanism this "
@@ -1477,11 +1478,13 @@ def results_power(V):
     und = V.get("power_undetectable_rules") or []
     det = V.get("power_detectable_rules") or []
     if det:
-        worst = max(
-            (k for k in det),
-            key=lambda k: float(
-                pw[f"advantage of {k} over current practice"]["mde"] or 0))
+        def _mde_of(k):
+            return float(pw[f"advantage of {k} over current practice"]["mde"]
+                         or 0)
+        worst = max(det, key=_mde_of)
+        tight = min(det, key=_mde_of)
         d = pw[f"advantage of {worst} over current practice"]
+        dt = pw[f"advantage of {tight} over current practice"]
         out.append(
             "The same calculation applied to the rule comparisons needs one "
             "correction that is easy to get wrong. Where a rule selects the "
@@ -1490,25 +1493,36 @@ def results_power(V):
             "make it otherwise, because the two rules deployed the same "
             "model; adding a hypothetical improvement to those units would "
             "invent an effect that cannot occur. The improvement is therefore "
-            f"applied only where a rule changes the selection. For the {len(det)} "
-            "rules that change the selection often enough for any effect to "
-            "be detectable, the whole table is in the supplementary material "
-            "(Table S7) and the minimum detectable mean advantage ranged up "
-            f"to {d['mde']} loss units ({d['mde_pct']} % of the loss scale) "
-            f"for {_name(worst)}.")
+            f"applied only where a rule changes the selection. For the "
+            f"{_word(len(det)).lower()} rules that change the selection often "
+            "enough for any effect to be detectable, the whole table is in the "
+            "supplementary material (Table S7). The bounds range from "
+            f"{dt['mde']} loss units ({dt['mde_pct']} % of the loss scale) for "
+            f"the {_name(tight)}, the tightest, to {d['mde']} "
+            f"({d['mde_pct']} %) for the {_name(worst)}, the loosest; a rule "
+            "that changes the selection rarely gives a tight bound on its mean "
+            "advantage precisely because it rarely does anything.")
     if und:
+        many = len(und) > 1
+        detail = "; ".join(
+            f"the {_name(k)} on "
+            f"{pw['advantage of ' + k + ' over current practice']['n_changed']} "
+            f"of {pw['advantage of ' + k + ' over current practice']['n']}"
+            for k in und)
         out.append(
-            "For " + ", ".join(_name(k) for k in und) + " no effect was "
-            "detectable at all, because each changes the selection on too few "
-            "deployment groups: "
-            + "; ".join(
-                f"{_name(k)} on {pw['advantage of ' + k + ' over current practice']['n_changed']} "
-                f"of {pw['advantage of ' + k + ' over current practice']['n']}"
-                for k in und)
-            + ". This is a limitation of the evidence for those rules and is "
-            "stated as one: the claim they support is the narrower one that "
-            "they almost never disagree with the cross-validated minimum, not "
-            "that a disagreement would be harmless.")
+            ("For " if many else "For the ")
+            + ", ".join(_name(k) for k in und)
+            + (" no effect was detectable at all, because they change" if many
+               else " no effect was detectable at all, because it changes")
+            + " the selection on too few deployment groups"
+            + (f" ({detail})" if many else
+               f" ({pw['advantage of ' + und[0] + ' over current practice']['n_changed']}"
+               f" of {pw['advantage of ' + und[0] + ' over current practice']['n']})")
+            + ". This is a limit of the evidence for "
+            + ("those rules" if many else "that rule")
+            + " and is stated as one: the claim it supports is the narrower "
+            "one that it almost never disagrees with the cross-validated "
+            "minimum, not that a disagreement would be harmless.")
     return out
 
 
@@ -1571,7 +1585,7 @@ def results_diagnostic(V):
             f"{V['diag_real_rho_max']}, and "
             f"{V.get('diag_frac_above_pct', 'n/a')} % of deployment groups "
             "lie above the whole simulated regime. The null results of "
-            "Sections 4.4 are therefore what the theory predicts for data of "
+            "Section 4.4 are therefore what the theory predicts for data of "
             f"this kind, not an accident of these "
             f"{_word(V.get('n_libraries', 4)).lower()} libraries; and an "
             "analyst can check which regime a new problem is in before "
