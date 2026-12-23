@@ -1440,6 +1440,27 @@ def results_e4(V):
         "benchmarks, with these grids, no criterion computable from the "
         "group-by-candidate loss matrix deploys a materially better pipeline "
         "than taking the minimum.")
+    out.append(
+        "One apparent inconsistency in those figures should be addressed "
+        f"directly rather than left to the reader. For the {_name(best)} the "
+        "bootstrap interval on the mean paired difference excludes zero while "
+        "the Holm-corrected Wilcoxon p-value is 1.000. The two are not in "
+        "conflict, and the reason is not the multiplicity correction: the "
+        f"uncorrected Wilcoxon p-value for that rule is {bd.get('p_raw', 'n/a')}. "
+        "The interval is a percentile interval on a mean, which magnitude "
+        "drives, while the test is a rank test, which consistency of sign "
+        f"drives, and the signs are nearly even - the rule deployed the better "
+        f"pipeline on {bd.get('n_better', 'n/a')} of "
+        f"{bd.get('n_pairs', 'n/a')} groups and the worse pipeline on "
+        f"{bd.get('n_worse', 'n/a')}, with {bd.get('n_ties', 'n/a')} ties and a "
+        f"median paired difference of {bd.get('median_diff', 'n/a')}. A mean "
+        "advantage carried by a handful of large differences, with no "
+        "consistent direction, is exactly what a rank test is built not to "
+        "call an effect. The accounting that settles the question is the one "
+        "that respects the library structure: resampling whole libraries, that "
+        "rule's interval includes zero. The conclusion rests on that interval, "
+        "and the narrower one is reported so the difference between the two is "
+        "visible rather than hidden.")
     if V.get("cluster_primary"):
         cp = V["cluster_primary"]
         bestp = max(cp.items(), key=lambda t: (t[1]["gain_raw"]
@@ -1462,20 +1483,44 @@ def results_e4(V):
 
     if V.get("cluster"):
         cl = V["cluster"]
-        best_cl = max(cl.items(),
-                      key=lambda t: (t[1]["gain_raw"]
-                                     if t[1]["gain_raw"] == t[1]["gain_raw"]
-                                     else -1e9))[0]
+        # Rank the secondary rules on the scale-free bound, not on a mean of
+        # raw losses: the secondary problems include a clay content in g/kg,
+        # whose loss is three orders of magnitude larger than the others, so a
+        # raw mean over problems ranks rules by how they did on clay.
+        with_pct = {k: v for k, v in cl.items() if "bound_pct_raw" in v}
+        if with_pct:
+            best_cl = max(with_pct.items(),
+                          key=lambda t: t[1]["bound_pct_raw"])[0]
+        else:
+            best_cl = max(cl.items(),
+                          key=lambda t: (t[1]["gain_raw"]
+                                         if t[1]["gain_raw"] == t[1]["gain_raw"]
+                                         else -1e9))[0]
         d = cl[best_cl]
-        out.append(
+        txt = (
             "The secondary analysis, which adds the further soil properties "
             f"and so reaches {V.get('n_units_secondary')} deployment groups "
-            f"across {d['n_libraries']} spectral libraries, gives the same "
-            f"picture: the largest advantage over current practice was "
-            f"{d['gain']} loss units, for the {_name(best_cl)} ({d['ci']}, "
-            "bootstrap resampling whole libraries). Because problems from one "
-            "library share spectra, these intervals are wider than the unit "
-            "count alone would suggest, which is the correct accounting.")
+            f"across {_word(d['n_libraries']).lower()} instrument "
+            "libraries, gives the same "
+            "picture. It has to be read on a scale-free footing: those "
+            "problems include a clay content modelled in g/kg, whose loss is "
+            "three orders of magnitude larger than the others, so a mean over "
+            "them in raw loss units would rank rules by how they fared on "
+            "clay alone.")
+        if "bound_pct" in d:
+            txt += (" Taking instead the bound on any advantage as a "
+                    "percentage of the loss current practice achieves, the "
+                    f"loosest over all rules is {d['bound_pct']} % for the "
+                    f"{_name(best_cl)} - the same order as the "
+                    "primary analysis, and still a bound rather than an "
+                    "advantage.")
+        txt += (f" The library-clustered mean for that rule is {d['gain']} "
+                f"loss units {d['ci']}, which is in the raw units and is "
+                "reported only for completeness. Because problems from one "
+                "library share spectra, these intervals are wider than the "
+                "unit count alone would suggest, which is the correct "
+                "accounting.")
+        out.append(txt)
     return out
 
 

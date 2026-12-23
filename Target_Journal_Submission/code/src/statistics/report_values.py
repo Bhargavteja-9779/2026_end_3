@@ -170,7 +170,10 @@ def collect(results_dir: str) -> Dict[str, object]:
             "gain_ci": f"[{_fmt(_neg((t.get('mean_diff_ci95') or [None, None])[1]), 4)}, "
                        f"{_fmt(_neg((t.get('mean_diff_ci95') or [None, None])[0]), 4)}]",
             "n_better": t.get("n_a_better"), "n_worse": t.get("n_b_better"),
+            "n_ties": t.get("n_ties"),
             "n_pairs": t.get("n_pairs"),
+            "median_diff": _fmt(_neg(t.get("median_diff")), 4),
+            "p_raw": _fmt(t.get("p_value"), 3),
             "equiv": _fmt(t.get("equivalence_bound_abs"), 4),
             "equiv_pct": _fmt(t.get("equivalence_bound_pct_of_reference"), 1),
             "n_changed": t.get("n_changed_selection"),
@@ -504,6 +507,18 @@ def collect(results_dir: str) -> Dict[str, object]:
                 "n_units": d["n_units"], "n_libraries": d["n_libraries"],
                 "n_changed": d["n_changed_selection"],
             }
+            # A mean over the secondary problems is in raw loss units, and
+            # those units are not commensurable: clay content is modelled in
+            # g/kg, so its loss is of order 100 while every other problem's is
+            # of order 0.1 and the mean is essentially a clay statistic. The
+            # scale-free bound, already computed per rule as a percentage of
+            # the loss current practice achieves, is the comparable figure.
+            tt = (sec.get("pairwise_vs_reference_true_loss") or {}).get(r)
+            if tt and tt.get("equivalence_bound_pct_of_reference") is not None:
+                V["cluster"][r]["bound_pct"] = _fmt(
+                    tt["equivalence_bound_pct_of_reference"], 1)
+                V["cluster"][r]["bound_pct_raw"] = float(
+                    tt["equivalence_bound_pct_of_reference"])
         V["rule_secondary"] = {}
         for r, d in sec["per_rule"].items():
             V["rule_secondary"][r] = {

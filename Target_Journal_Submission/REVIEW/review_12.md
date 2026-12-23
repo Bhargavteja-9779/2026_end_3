@@ -203,6 +203,55 @@ number was correct, its source was traceable, the cross-references resolved and
 the claim was still false. Only reading the sentence against its own figures
 caught it.
 
+## F11 — A confidence interval excluded zero beside a p-value of 1.000, unexplained (serious)
+
+Section 4.4 reported, for the best median group, an advantage of 0.0149 loss
+units with a bootstrap interval of [0.0019, 0.0303] — which excludes zero — and
+a Holm-corrected Wilcoxon p-value of 1.000, in the same sentence, with no
+comment. A referee reads that pair as an arithmetic error or as selective
+reporting.
+
+The first explanation that suggested itself — that the multiplicity correction
+was responsible — was checked and is wrong: the **uncorrected** Wilcoxon p-value
+for that rule is 0.327, so the rule was never close to significance. The real
+reason is the shape of the paired differences: the rule deployed the better
+pipeline on 18 of 38 groups and the worse on 13, with 7 ties and a median paired
+difference of exactly zero. The mean is carried by magnitude on a handful of
+groups, with no consistent direction, which is precisely what a rank test is
+built not to call an effect.
+
+**Fixed**: a paragraph now states the disagreement, gives the uncorrected
+p-value, the sign split, the tie count and the zero median, and says which
+accounting the conclusion rests on — the library-clustered interval, which
+includes zero. The narrower interval is kept so the difference between the two is
+visible rather than hidden. The sign counts, tie count, median difference and
+uncorrected p-value are now collected from the results rather than written.
+
+## F12 — The secondary analysis was ranked on incommensurable units (serious)
+
+Section 4.4 closed by reporting that in the secondary analysis "the largest
+advantage over current practice was 0.3511 loss units". The secondary problems
+include a clay content modelled in g/kg, whose loss is of order 100 while every
+other problem's is of order 0.1. A mean over those problems in raw loss units is
+therefore close to a clay statistic, and ranking rules by it ranks them by how
+they fared on clay. The figure was also about twenty times the primary analysis's
+largest advantage, with no explanation of why — the explanation being that the
+unit had changed.
+
+**Fixed**: the rules are now ranked on the bound as a percentage of the loss
+current practice achieves, which is already computed per rule and is comparable
+across problems. The paragraph states plainly why the raw mean will not do, gives
+the scale-free bound (17.0 % for the minimax over groups, the same order as the
+primary analysis), and reports the raw library-clustered mean afterwards, marked
+as being in raw units and given for completeness.
+
+## F13 — A count and a description, both wrong in one phrase (minor)
+
+The same sentence said "across 5 spectral libraries": a numeral where the
+document spells small counts, and "spectral" for a set that includes a
+gas-sensor array. Now "across five instrument libraries", matching the figure 1
+caption.
+
 ## Two suspicions that were checked and dismissed
 
 Reading flagged two further cross-references as probably stale: "Section 4.7
