@@ -157,6 +157,25 @@ def _best_rule(V, key="loss_raw"):
     return min(items, key=lambda t: t[1])[0] if items else "cv_argmin"
 
 
+_WORDS = {1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six",
+          7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten", 11: "Eleven",
+          12: "Twelve", 13: "Thirteen", 14: "Fourteen", 15: "Fifteen",
+          16: "Sixteen", 17: "Seventeen", 18: "Eighteen", 19: "Nineteen",
+          20: "Twenty"}
+
+
+def _word(n: int) -> str:
+    """Spell a small count, so that a count never has to be typed by hand."""
+    return _WORDS.get(int(n), str(int(n)))
+
+
+def n_main_rules(V) -> int:
+    """How many rules the main comparison actually ran, from the results."""
+    from src.evaluation.experiment import MAIN_RULES
+    present = [r for r in MAIN_RULES if r in V.get("rule", {})]
+    return len(present) or len(MAIN_RULES)
+
+
 RULE_NAME = {
     "cv_argmin": "cross-validated minimum",
     "one_se": "one-standard-error rule",
@@ -981,7 +1000,7 @@ def protocol_text(V):
 
 def rules_text(V):
     return [
-        "Thirteen rules were compared, in two families. The first family "
+        f"{_word(n_main_rules(V))} rules were compared, in two families. The first family "
         "corrects the *reported number* and leaves the choice of pipeline to "
         "the argmin: the **cross-validated minimum** itself, which is current "
         "practice; the **Tibshirani-Tibshirani correction** [tibshirani2009], "
