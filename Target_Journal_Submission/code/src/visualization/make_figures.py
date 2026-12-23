@@ -37,7 +37,8 @@ RULE_ORDER = ["cv_argmin", "one_se", "tt_correct", "bbc_sample", "bbc_group",
 DS_LABEL = {"gas_drift": "Gas sensor array\n(10 batches)",
             "austrian_soil": "Austrian NIR soil\n(6 campaign years)",
             "quebec_soil": "Québec VNIR soil\n(8 spatial blocks)",
-            "sers_devices": "Multi-instrument SERS\n(5 spectrometers)"}
+            "sers_devices": "Multi-instrument SERS\n(5 spectrometers)",
+            "neospectra": "NeoSpectra handheld NIR\n(9 instrument units)"}
 # Compact labels for the problem keys the secondary tier introduces. The
 # library labels above carry group counts; these deliberately do not, because
 # the number of groups differs between properties of the same library (a
@@ -51,7 +52,11 @@ DS_SHORT = {"gas_drift": "Gas sensor array",
             "austrian_P": "Austrian phosphorus",
             "quebec_SOM": "Qu\u00e9bec SOM",
             "quebec_clay": "Qu\u00e9bec clay",
-            "quebec_pH": "Qu\u00e9bec pH"}
+            "quebec_pH": "Qu\u00e9bec pH",
+            "neospectra": "NeoSpectra handheld NIR",
+            "neospectra_SOC": "NeoSpectra SOC",
+            "neospectra_pH": "NeoSpectra pH",
+            "neospectra_clay": "NeoSpectra clay"}
 
 
 def _short(k: str) -> str:

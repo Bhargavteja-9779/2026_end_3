@@ -9,31 +9,45 @@ verification that the journal's website refuses to automated clients.
 
 ### Why READY
 
-- **The experiments are complete and were run, not described.** Eight prediction problems
-  across four public libraries, 55 held-out measurement groups of which 29 are primary; a
-  simulation over a design grid; eight robustness variants; two problems at three seeds;
-  six post-hoc analyses; a cost record. All outputs are in `results/`.
+- **The experiments are complete and were run, not described.** Eleven prediction problems
+  across five public libraries, 82 held-out measurement groups of which 38 are primary; a
+  simulation over a design grid; nine robustness variants; two problems at three seeds;
+  eight post-hoc analyses; a cost record. All outputs are in `results/`.
 - **The central finding is measured and robust.** Deployment optimism splits exactly
-  (identity error 1.4e-14) into a selection term of +0.0028 loss units (1.4 % of the
-  median candidate's loss, p = 0.212), a shift term of +0.0628 (28.8 %, p = 0.009) and an
-  interaction of +0.0201 (7.1 %, p = 0.256). The ordering holds on medians and survives
-  dropping any one prediction problem.
-- **The negative finding is stated as a negative finding.** No selection rule, including
-  the one built for the mechanism, deploys a better pipeline than the cross-validated
-  minimum; the Friedman omnibus gives p = 0.890 and no pairwise comparison survives Holm
-  correction. The paper does not dress this up, and the build fails if the data ever stop
-  supporting it.
+  (identity error 1.4e-14) into a selection term of +0.0006 loss units (0.6 % of the
+  median candidate's loss, p = 0.637), a shift term of +0.0553 (23.1 %, p = 0.004) and an
+  interaction of +0.0203 (p = 0.115). The ordering holds on medians and survives dropping
+  any one of the five primary prediction problems, and it survived the addition of a
+  fifth library whose shift mechanism none of the others carried.
+- **The negative finding is stated as a negative finding, and it is now bounded.** No
+  selection rule, including the one built for the mechanism, deploys a better pipeline
+  than the cross-validated minimum; the Friedman omnibus gives p = 0.870 and no pairwise
+  comparison survives Holm correction. The paper reports what size of effect it could
+  have seen: a selection term of 0.0079 loss units at 80 % power, seven times smaller
+  than the shift term it did measure. Where a rule changes the selection too rarely for
+  any effect to be detectable, the paper says that instead of claiming equivalence. The
+  build fails if the data ever stop supporting the headline ordering.
 - **Nothing is fabricated, and that is checked rather than asserted.** Every number in
   the document traces to a machine-generated result file; the check was verified to catch
   an injected number. All 34 references resolve against Crossref and all are cited.
-- **The paper's own limits are in the paper.** Four libraries; clustered units; a null
+- **There is a positive, usable contribution, not only a measurement.** The separation
+  ratio is tested as a predictor and works: Spearman -0.47 across the real deployment
+  groups (p = 0.0040) and -0.77 across the simulation design grid (p = 5.2e-05). An
+  analyst computes it from the cross-validation table already in hand and sees whether a
+  correction is worth buying. The model-free proxy does not predict, and that is reported
+  too.
+- **The paper's own limits are in the paper.** Five libraries; clustered units; a null
   result that is a statement about these grids and group counts, not about the mechanism
-  in general; a relative scale that is unstable where a problem is nearly solved.
-- **Ten adversarial rounds were run and each changed the research**, not only the prose:
-  a sign error in the central comparison, an unmeasured quantity the argument rested on,
-  raw-unit aggregation across incommensurable problems, a structural bound on the
-  effective candidate count, clustered inference, and the length and placement decisions
-  of the associate-editor round.
+  in general; a relative scale that is unstable where a problem is nearly solved; one
+  rule whose comparison the data cannot bound at all.
+- **Eleven adversarial rounds were run and each changed the research**, not only the
+  prose: a sign error in the central comparison, an unmeasured quantity the argument
+  rested on, raw-unit aggregation across incommensurable problems, a structural bound on
+  the effective candidate count, clustered inference, the length and placement decisions
+  of the associate-editor round, and — in the last round — a contamination of every
+  post-hoc table by the robustness and seed runs stored beside the main one, which
+  inflated the unit counts behind the coverage, instability, headroom and separation
+  figures until it was found, fixed and pinned by a test.
 
 ### What is NOT ready, and cannot be made ready here
 
@@ -45,7 +59,10 @@ verification that the journal's website refuses to automated clients.
 3. The five suggested referees are named without contact details, deliberately; they must
    be verified for conflicts and their e-mails supplied.
 4. The impact factor and JCR quartile could not be verified against Clarivate, and
-   third-party aggregators disagree. The measured acceptance timeline — median 66 days
+   third-party aggregators disagree. A second attempt on 2026-12-23 against the
+   ScienceDirect journal page, the SCImago record and an aggregator was refused by all
+   three hosts (HTTP 403), so this remains unverified from here and needs institutional
+   access. The measured acceptance timeline — median 66 days
    from receipt, n = 200 research articles published in 2026 — is derived from
    publisher-deposited dates in PubMed and is the one timing figure from primary data. It
    satisfies the 72-day ceiling that was set for this work, but a median is not a promise

@@ -33,28 +33,34 @@ The build refuses to produce a document if either fails.
 
 | Stage | What ran | Evidence |
 |---|---|---|
-| Main | 8 prediction problems, 4 libraries, 320 (regression) / 240 (classification) candidates, 55 held-out groups of which 29 are primary | `results/raw_results.csv`, `results/decomposition.csv`, `results/experiment_logs/` |
+| Main | 11 prediction problems, 5 libraries, 320 (regression) / 240 (classification) candidates, 82 held-out groups of which 38 are primary | `results/raw_results.csv`, `results/decomposition.csv`, `results/experiment_logs/` |
 | Simulation | Design grid over G, K, separation and heteroscedasticity | `results/simulation.csv` |
-| Robustness | 8 variants: forced block nesting, zone groups, a different target, two reduced grids, 4 and 12 spatial blocks, full spectral resolution | `results/robustness.csv`, 663 rows |
+| Robustness | 9 variants: forced block nesting, zone groups, a different target, two reduced grids, 4 and 12 spatial blocks, full spectral resolution, a second admissible instrument-unit assignment for NeoSpectra | `results/robustness.csv`, 780 rows |
 | Seed replicates | 2 problems x 3 seeds | `results/seed_replicates.csv` |
-| Post-hoc | Coverage sweep at four nominal levels, group-count sweep, instability ranks, split-half headroom, separation ratios, analytical context | six CSVs in `results/` |
+| Post-hoc | Coverage sweep at four nominal levels, group-count sweep, instability ranks, split-half headroom, separation ratios, analytical context, minimum detectable effect, separation ratio as a predictor | eight CSVs in `results/` |
 | Cost | Per-rule wall-clock | `results/computational_cost.json` |
 
 ## 4. Headline results, as measured
 
-Over 29 primary held-out deployment groups:
+Over 38 primary held-out deployment groups from five libraries:
 
-- Total optimism of current practice **+0.0857** loss units ([0.0384, 0.1443], Wilcoxon
-  p = 3.3e-04), **37.3 %** of the median candidate's loss.
-- Within-distribution selection bias **+0.0028** ([-0.0021, 0.0076], p = 0.212),
-  **1.4 %** — not distinguishable from zero.
-- Measurement-group shift **+0.0628** ([0.0245, 0.1064], p = 0.009), **28.8 %**.
-- Interaction **+0.0201** ([-0.0022, 0.0451], p = 0.256), **7.1 %**.
+- Total optimism of current practice **+0.0762** loss units ([0.0374, 0.1242], Wilcoxon
+  p = 2.9e-04), **30.3 %** of the median candidate's loss.
+- Within-distribution selection bias **+0.0006** ([-0.0040, 0.0050], p = 0.637),
+  **0.6 %** — not distinguishable from zero.
+- Measurement-group shift **+0.0553** ([0.0243, 0.0911], p = 0.004), **23.1 %**.
+- Interaction **+0.0203** ([0.0024, 0.0402], p = 0.115).
 - Decomposition identity error **1.4e-14**.
-- Friedman omnibus over the rules that can differ: p = 0.890. No rule differs from the
+- The ordering survives dropping any one of the five primary prediction problems.
+- Friedman omnibus over the rules that can differ: p = 0.870. No rule differs from the
   cross-validated minimum after Holm correction.
-- Effective candidate count 4.15 ([3.68, 4.62]) against grids of 240-320, below its
+- Effective candidate count 4.08 ([3.72, 4.45]) against grids of 240-320, below its
   structural bound of G - 1 on every unit.
+- Minimum detectable selection term at 80 % power: **0.0079** loss units, 3.9 % of the
+  loss scale — seven times smaller than the measured shift term, so the null is a bound.
+- The separation ratio predicts the selection term across the real groups (Spearman
+  -0.47, p = 0.0040) and across the simulation grid (-0.77, p = 5.2e-05); 91 % of real
+  groups sit above the whole regime the simulation shows a correction paying for.
 
 ## 5. Reproducibility
 
@@ -89,7 +95,7 @@ carry an `S`.
 
 ## 7. The adversarial review programme
 
-Ten rounds, `review_01.md` to `review_10.md`. Each "Status: fixed" was made true in code
+Eleven rounds, `review_01.md` to `review_11.md`. Each "Status: fixed" was made true in code
 before the file was written. The rounds that changed the research rather than the prose:
 
 - **#1** scale-free normalisation and a build-time guard on the title's ordering claim.
@@ -112,7 +118,8 @@ before the file was written. The rounds that changed the research rather than th
 
 - That selection bias is negligible in general. It was small **in these grids, with these
   group counts**, and the paper gives the condition under which it would not be.
-- That the empirical-Bayes rule cannot help. It did not help here, on 29 units.
+- That the empirical-Bayes rule cannot help. It did not help here, on 38 units, and on
+  7 of those it chose anything other than the cross-validated minimum at all.
 - That the shift term would dominate on libraries with many more measurement groups.
 - The journal's impact factor and JCR quartile (aggregator values disagree; Clarivate was
   not reachable) and its guide-for-authors requirements (the page refuses automated

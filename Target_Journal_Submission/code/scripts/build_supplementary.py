@@ -225,7 +225,7 @@ def main():
                               "argmin agreement", "Groups"],
                   "The separation ratio of Eq. (5) measured on the real "
                   "candidate grids, in the three versions defined in Section "
-                  "4.5, together with the fraction of leave-one-group-out "
+                  "4.7, together with the fraction of leave-one-group-out "
                   "resamples of the selection in which the cross-validated "
                   "minimum returns the same candidate.", None, font=8,
                   label="Table S6")
@@ -234,14 +234,88 @@ def main():
              spacing=1.5)
 
     # ---------------------------------------------------------------- S7
-    h(doc, "S7. Results per prediction problem", 2)
+    h(doc, "S7. Minimum detectable effect, in full", 2)
+    p = os.path.join(a.results, "power_analysis.csv")
+    if os.path.exists(p):
+        pw = pd.read_csv(p)
+        para(doc,
+             "Section 4.5 reports the headline figures; the whole table is "
+             "given here. For the rule comparisons the hypothetical "
+             "improvement is applied only to the deployment groups where the "
+             "rule actually changes the selection, because a rule that "
+             "deploys the same pipeline as the cross-validated minimum "
+             "produces a paired difference of exactly zero under any "
+             "alternative. \u201cNot detectable\u201d means the rule changes "
+             "the selection on too few groups for 80 % power to be reachable "
+             "at any effect size, which is a limit of the evidence for that "
+             "rule and is reported as one.", spacing=1.5)
+        rows = []
+        for _, r in pw.iterrows():
+            nch = r.get("n_units_rule_changes")
+            rows.append([
+                str(r["quantity"]),
+                str(int(r["n_units"])),
+                ("-" if pd.isna(nch) else str(int(nch))),
+                f"{float(r['observed_mean']):+.4f}",
+                ("not detectable" if pd.isna(r["mde_80pct"])
+                 else f"{float(r['mde_80pct']):.4f}"),
+                ("-" if pd.isna(r.get("mde_as_pct_of_scale"))
+                 else f"{float(r['mde_as_pct_of_scale']):.2f}")])
+        add_table(doc, rows,
+                  ["Quantity", "Groups", "Groups the rule changes",
+                   "Observed mean", "Minimum detectable effect",
+                   "% of loss scale"],
+                  "Minimum detectable effect at 80 % power and the 5 % level, "
+                  "by bootstrap under the same two-sided Wilcoxon signed-rank "
+                  "test used in the main analysis, with the dispersion "
+                  "observed in the data.", None, font=8, label="Table S7")
+    else:
+        para(doc, "The power analysis was not available in this run.",
+             spacing=1.5)
+
+    # ---------------------------------------------------------------- S8
+    h(doc, "S8. The separation ratio as a predictor", 2)
+    p = os.path.join(a.results, "diagnostic.csv")
+    if os.path.exists(p):
+        dg = pd.read_csv(p)
+        rows = [[str(r["source"]), str(int(r["n"])),
+                 f"{float(r['spearman_rho']):+.2f}",
+                 f"[{float(r['ci95_lo']):+.2f}, {float(r['ci95_hi']):+.2f}]",
+                 (f"{float(r['p_value']):.2g}")]
+                for _, r in dg.iterrows()]
+        add_table(doc, rows, ["Comparison", "n", "Spearman rho",
+                              "95 % CI (bootstrap)", "p"],
+                  "Rank correlations behind Section 4.6. Intervals are "
+                  "percentile bootstrap intervals over the units or "
+                  "configurations being correlated.", None, font=8,
+                  label="Table S8")
+        if len(dg):
+            r0 = dg.iloc[0]
+            para(doc,
+                 "The simulation spans separation ratios from "
+                 f"{float(r0['sim_rho_min']):.2f} to "
+                 f"{float(r0['sim_rho_max']):.2f}; the measured ratios of the "
+                 "real candidate grids run from "
+                 f"{float(r0['real_rho_min']):.2f} to "
+                 f"{float(r0['real_rho_max']):.2f}, and "
+                 f"{100 * float(r0['fraction_of_real_units_above_sim_max']):.0f} %"
+                 " of deployment groups lie above the whole simulated range. "
+                 "The simulation therefore covers the regime in which a "
+                 "correction is worth making, and the real data mostly do not "
+                 "fall in it.", spacing=1.5)
+    else:
+        para(doc, "The diagnostic analysis was not available in this run.",
+             spacing=1.5)
+
+    # ---------------------------------------------------------------- S9
+    h(doc, "S9. Results per prediction problem", 2)
     p = os.path.join(a.tables, "tableS7_per_dataset.csv")
     if os.path.exists(p):
         t = pd.read_csv(p)
         add_table(doc, t.astype(str).values.tolist(), list(t.columns),
                   "Deployment loss and optimism per prediction problem, so "
                   "that a reader who discounts one benchmark can read the "
-                  "others.", None, font=8, label="Table S7")
+                  "others.", None, font=8, label="Table S9")
     else:
         para(doc, "Per-problem results were not available in this run.",
              spacing=1.5)

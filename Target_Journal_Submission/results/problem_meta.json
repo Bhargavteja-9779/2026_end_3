@@ -23,6 +23,12 @@
     "tier": "primary",
     "library": "quebec_soil"
   },
+  "neospectra_SOC": {
+    "loader": "neospectra",
+    "target": "eoc_tot_c",
+    "tier": "primary",
+    "library": "neospectra"
+  },
   "austrian_pH": {
     "loader": "austrian_soil",
     "target": "pH_CaCl2",
@@ -46,5 +52,17 @@
     "target": "pH_Water",
     "tier": "secondary",
     "library": "quebec_soil"
+  },
+  "neospectra_pH": {
+    "loader": "neospectra",
+    "target": "ph_h2o",
+    "tier": "secondary",
+    "library": "neospectra"
+  },
+  "neospectra_clay": {
+    "loader": "neospectra",
+    "target": "clay_tot_psa",
+    "tier": "secondary",
+    "library": "neospectra"
   }
 }

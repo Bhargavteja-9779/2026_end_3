@@ -35,6 +35,10 @@ FILES = {
     "sers_devices": [(
         "https://zenodo.org/records/23372983/files/SERS_D2DNet_Dataset.h5?download=1",
         "sers.h5")],
+    "neospectra": [(
+        "https://zenodo.org/records/7600137/files/"
+        "Neospectra_WoodwellKSSL_avg_soil%2Bsite%2BNIR.csv?download=1",
+        "neospectra_avg.csv")],
 }
 
 

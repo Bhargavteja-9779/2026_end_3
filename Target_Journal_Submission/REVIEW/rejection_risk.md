@@ -31,7 +31,24 @@ failed. The title states the positive finding. The empirical-Bayes rule is intro
 the sharpest available test of the hypothesis rather than as a proposal, and its ablation
 (Table S2) exists to show the null result is not an implementation defect.
 
-**Residual risk: moderate.** This is the single most likely reason for rejection.
+**What was added after this report was first written.** The separation ratio is no longer
+only an explanation. Section 4.6 tests it as a *predictor* of the selection term and it
+works: Spearman −0.47 ([−0.73, −0.14], p = 0.0040) across the 36 real deployment groups
+that have a relative scale, and −0.77 ([−0.92, −0.51], p = 5.2e-05) across the 21
+simulation configurations, where the ratio is set by design rather than estimated. The
+model-free proxy — how often the argmin survives leaving a group out — predicts nothing
+(−0.07, p = 0.70), which is reported too, because stability of the choice and smallness of
+the penalty for choosing wrongly are not the same quantity. The simulation spans ratios
+from 0.23 to 1.36, the regime in which a correction pays for itself, and 91 % of the real
+deployment groups lie above that whole range. So the paper now delivers
+a diagnostic an analyst computes from the cross-validation table already in hand, before
+any decision, to decide whether a correction is worth buying. That is a positive,
+actionable contribution standing on its own, and it is the reason the headline null is
+informative rather than merely recorded.
+
+**Residual risk: moderate, reduced.** This remains the most likely reason for rejection,
+but the paper is no longer purely negative: it now supplies a validated, cheap decision
+rule alongside the measurement.
 
 ## 2. The journal is analytical chemistry, and the contribution is methodological
 
@@ -50,11 +67,11 @@ manuscript cites and engages with directly.
 **Residual risk: moderate-low.** The scope fit was treated as a hard constraint during
 journal selection and is documented in `journal_selection/selected_journal.md`.
 
-## 3. Four libraries, 29 held-out groups, and clustered units
+## 3. Five libraries, 38 held-out groups, and clustered units
 
-**The risk.** A statistically minded reviewer may object that 29 units from four libraries
-is a small evidence base, and that groups within a library share training data, so the
-effective sample size is closer to four than to 29.
+**The risk.** A statistically minded reviewer may object that the evidence base is small,
+and that groups within a library share training data, so the effective sample size is
+closer to the number of libraries than to the number of groups.
 
 **What was done.** The objection is correct and the paper states it as its main
 limitation. The primary analysis uses one prediction problem per library so no sample
@@ -65,9 +82,23 @@ simulation varies the number of groups, the number of candidates, the separation
 heteroscedasticity over a grid, which is where the general claim about the mechanism's
 behaviour comes from.
 
-**Residual risk: moderate.** No amount of analysis turns four libraries into forty. A
-reviewer who holds that nothing short of a dozen independent libraries can support the
-claim will not be satisfied, and that position is defensible.
+**What was added after this report was first written.** A fifth independent library was
+added: the NeoSpectra handheld NIR soil spectral library (Woodwell/KSSL, CC BY 4.0), 2,104
+soils scanned on nine nominally identical low-cost handheld spectrometers. It raises the
+primary tier from 29 to **38 held-out deployment groups** and from four libraries to five,
+and it brings a shift mechanism none of the others carried — unit-to-unit variation
+between copies of the same instrument model, which is the case a laboratory faces when it
+buys a second device. The conclusion held and sharpened: shift +0.0553 against selection
++0.0006 (p = 0.637), and the ordering still survives dropping any one prediction problem.
+Because most soils in that library were scanned on several units, each sample was assigned
+to exactly one unit before anything else; a robustness variant repeats the analysis under a
+second, equally admissible assignment that moves about half the samples, and a unit test
+enforces that the groups share no material.
+
+**Residual risk: moderate, reduced.** Five libraries are not forty. A reviewer who holds
+that nothing short of a dozen independent libraries can support the claim will not be
+satisfied, and that position is defensible — but the claim now rests on 38 units from five
+libraries spanning five shift mechanisms, and it has survived each addition.
 
 ## 4. The null result could be a power problem
 
@@ -82,7 +113,23 @@ on the real grids in three versions whose assumptions differ in a stated directi
 conclusion is that the conditions the mechanism needs are not met in these data, which is
 a narrower and better-supported claim than absence.
 
-**Residual risk: low-moderate.**
+**What was added after this report was first written.** The power question is now
+answered with a number rather than an argument. Section 4.5 reports the minimum detectable
+effect at 80 % power and the 5 % level, computed by bootstrap under the study's own
+Wilcoxon tests with the dispersion the data actually show. For the selection term it is
+0.0079 loss units, 3.9 % of the median candidate's loss — roughly thirteen times the
+observed value of 0.0006, and about one seventh of the measured shift term of 0.0553. Had
+selection bias been anywhere near the size of the mechanism this paper finds dominant, it
+would have been detected. The same calculation is reported for every rule comparison, with
+one correction a reviewer would otherwise be right to demand: where a rule selects the same
+pipeline as the cross-validated minimum the paired difference is exactly zero under any
+alternative, so the hypothetical improvement is applied only to the groups where the rule
+changes the selection. For one rule (`sd_penalty_0.25`, which changes the selection on 7 of
+38 groups) that turns the verdict from "no difference" into **"no effect is detectable at
+all"**, and the paper says so rather than claiming an equivalence it cannot support.
+
+**Residual risk: low.** The nulls are now bounds with stated power, and the places where
+the data cannot support a bound are named.
 
 ## 5. The scale-free normalisation
 

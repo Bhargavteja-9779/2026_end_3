@@ -55,7 +55,9 @@ longer support either of the paper's two central claims.
 
 ## Reading the review record
 
-`REVIEW/review_01.md` to `review_10.md` are the ten adversarial rounds; `review_09.md` is
-the associate-editor round and `review_10.md` the final read. `REVIEW/final_audit.md`
+`REVIEW/review_01.md` to `review_11.md` are the adversarial rounds; `review_09.md` is
+the associate-editor round, `review_10.md` the final read of the original submission and
+`review_11.md` the post-revision round that attacked the fifth library, the power analysis
+and the diagnostic. `REVIEW/final_audit.md`
 checks the package against the rules the work was done under, and
 `REVIEW/rejection_risk.md` sets out why the paper might be rejected.

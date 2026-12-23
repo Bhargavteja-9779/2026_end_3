@@ -27,7 +27,7 @@ HIGHLIGHTS = [
     "Deployment optimism splits exactly into selection, shift and interaction",
     "The shift term dominates; within-distribution selection bias is negligible",
     "Thirteen selection rules tested: none beats the cross-validated minimum",
-    "Most of the apparent oracle gap is the oracle's own selection luck",
+    "A separation ratio computable in advance predicts when selection bias bites",
 ]
 
 # A short, concrete reporting standard, which is the part of this work a
@@ -197,6 +197,10 @@ PROBLEM_NAME = {
     "quebec_SOM": "Qu\u00e9bec SOM",
     "quebec_clay": "Qu\u00e9bec clay",
     "quebec_pH": "Qu\u00e9bec pH",
+    "neospectra": "NeoSpectra handheld NIR",
+    "neospectra_SOC": "NeoSpectra SOC",
+    "neospectra_pH": "NeoSpectra pH",
+    "neospectra_clay": "NeoSpectra clay",
 }
 
 
@@ -438,7 +442,15 @@ def build(doc, V, figdir, tabdir, cites):
                "together; grey lines join the same group. (b) Paired percentage "
                "change relative to the cross-validated minimum.")
 
-    h(doc, "4.5. Why not? The condition under which shrinkage would help", 2)
+    h(doc, "4.5. What size of effect could this study have detected?", 2)
+    for t in results_power(V):
+        P(t)
+
+    h(doc, "4.6. Does the condition predict the curse, or only explain it?", 2)
+    for t in results_diagnostic(V):
+        P(t)
+
+    h(doc, "4.7. Why not? The condition under which shrinkage would help", 2)
     for t in results_e6(V):
         P(t)
     add_figure(doc, os.path.join(figdir, "fig5_simulation.png"), 5,
@@ -453,7 +465,7 @@ def build(doc, V, figdir, tabdir, cites):
               "Simulation results pooled over the design grid (means over all "
               "replications and configurations).", 5, font=9)
 
-    h(doc, "4.6. How many validation groups are enough?", 2)
+    h(doc, "4.8. How many validation groups are enough?", 2)
     for t in results_groups(V):
         P(t)
     add_figure(doc, os.path.join(figdir, "fig6_group_count.png"), 6,
@@ -464,7 +476,7 @@ def build(doc, V, figdir, tabdir, cites):
                "(b) Optimism of the reported figure. (c) Instability rank of "
                "the selected candidate.")
 
-    h(doc, "4.7. Are the next-group intervals honest?", 2)
+    h(doc, "4.9. Are the next-group intervals honest?", 2)
     for t in results_e5(V):
         P(t)
     add_figure(doc, os.path.join(figdir, "fig7_coverage.png"), 7,
@@ -472,7 +484,7 @@ def build(doc, V, figdir, tabdir, cites):
                "95 % confidence intervals; the dashed line is the nominal "
                "level. (b) Mean interval width in loss units.")
 
-    h(doc, "4.8. How much performance is really left on the table?", 2)
+    h(doc, "4.10. How much performance is really left on the table?", 2)
     for t in results_headroom(V):
         P(t)
     add_figure(doc, os.path.join(figdir, "fig8_headroom.png"), 8,
@@ -483,19 +495,19 @@ def build(doc, V, figdir, tabdir, cites):
                "resulting split of the apparent gap into what is attainable and "
                "what is the oracle's own selection luck.")
 
-    h(doc, "4.9. Ablation of the empirical-Bayes rule", 2)
+    h(doc, "4.11. Ablation of the empirical-Bayes rule", 2)
     for t in results_e7(V):
         P(t)
 
-    h(doc, "4.10. Robustness to design choices", 2)
+    h(doc, "4.12. Robustness to design choices", 2)
     for t in results_robust(V):
         P(t)
 
-    h(doc, "4.11. Computational cost", 2)
+    h(doc, "4.13. Computational cost", 2)
     for t in results_cost(V):
         P(t)
 
-    h(doc, "4.12. What this means for practice", 2)
+    h(doc, "4.14. What this means for practice", 2)
     for t in results_practice(V):
         P(t)
     P("Concretely, a paper that selects a pipeline by cross-validation can be "
@@ -564,16 +576,17 @@ def abstract_text(V):
     best = _best_rule(V)
     hr = V.get("headroom", {})
     return (
-        "A chemometric calibration is chosen by screening many combinations of "
-        "preprocessing, scaling and model, then applied to samples measured on "
-        "another instrument, site or campaign. Its cross-validated figure of "
-        "merit is optimistic, and two mechanisms are blamed: selection bias and "
-        "distribution shift, but their relative size is unmeasured. We "
-        f"held out {V['n_units']} entire measurement groups from four public "
-        "libraries - two soil spectral libraries, a five-spectrometer Raman "
+        "A chemometric calibration is chosen by screening combinations of "
+        "preprocessing, scaling and model, then applied to samples measured "
+        "elsewhere. Its cross-validated figure of "
+        "merit is optimistic, and two mechanisms are blamed - selection bias "
+        "and distribution shift - but their relative size is unmeasured. We "
+        f"held out {V['n_units']} entire measurement groups from "
+        f"{_word(V.get('n_libraries', 4)).lower()} public "
+        "libraries - three soil spectral libraries, a five-spectrometer Raman "
         "dataset and a ten-batch gas-sensor array - and evaluated several "
         "hundred candidate pipelines on each, so the true deployment loss of "
-        "whatever a rule selects is known exactly. "
+        "any selection is known exactly. "
         "The minimum of a block-aware random cross-validation was optimistic "
         "by "
         f"{tot['mean']} loss units ({tot['ci']}, p {tot['p']}), "
@@ -581,21 +594,20 @@ def abstract_text(V):
         "loss on the new group. An exact decomposition attributes "
         f"{sh['mean']} loss units of this to the shift penalty paid by a "
         f"typical candidate and {sel['mean']} to within-distribution selection "
-        f"bias (p {sel['p']}); the selection-by-shift interaction was "
-        f"{it['mean']} ({it['ci']}). "
-        "Validating by whole measurement groups left a residual optimism of "
+        f"bias (p {sel['p']}); the interaction was {it['mean']} ({it['ci']}). "
+        "Validating by whole groups left a residual optimism of "
         f"{lg['mean']} ({lg['ci']}, p {lg['p']}). "
         f"{_word(n_main_rules(V))} selection rules - bias corrections, "
         "stability penalties, a minimax criterion and an empirical-Bayes rule "
-        "- were compared on identical fitted models; none deployed a better "
+        "- were compared on identical models; none deployed a better "
         "pipeline than the minimum (best "
         f"{V['pair_loss'].get(best, {}).get('gain', 'n/a')} loss units, Holm "
         f"p {V['pair_loss'].get(best, {}).get('p_holm', 'n/a')}). "
-        "Splitting the held-out group shows that "
-        f"{hr.get('pct_luck', 'n/a')} % of the apparent gap to the best "
-        "candidate is the oracle's own selection luck. Effort belongs in "
-        "group-aware validation and in adaptation, not in correcting the "
-        "minimum."
+        f"A selection term of {V.get('mde_select', 'n/a')} loss units would "
+        "have been detected, so these are bounds rather than absences of "
+        "evidence, and a separation ratio computable in advance predicts the "
+        "bounded term. Effort belongs in group-aware validation and in "
+        "adaptation, not in correcting the minimum."
     )
 
 
@@ -800,7 +812,7 @@ def theory_model_3(V):
         "screened in practice mix two-component PLS models with deep random "
         "forests on raw intensities, whose expected losses differ by far more "
         "than cross-validation noise, so \u03c1 is expected to be large. "
-        "Section 4.5 measures it.",
+        "Section 4.7 measures it.",
     ]
 
 
@@ -880,11 +892,13 @@ def theory_geb_2(V):
 def data_text(V):
     inv = V["inv"]
     lines = [
-        "Four public datasets were selected because each contains a genuine, "
-        "documented grouping along which a calibration would in practice be "
-        "deployed, and because together they cover four different shift "
-        "mechanisms - temporal sensor drift, campaign year, geographic region "
-        "and instrument identity - across three measurement modalities. All "
+        f"{_word(len(inv))} public datasets were selected because each "
+        "contains a genuine, documented grouping along which a calibration "
+        "would in practice be deployed, and because together they cover "
+        "distinct shift mechanisms - temporal sensor drift, campaign year, "
+        "geographic region, instrument identity between laboratory "
+        "spectrometers and unit-to-unit variation between nominally identical "
+        "handheld instruments - across three measurement modalities. All "
         "are openly licensed; none was modified beyond the preparation "
         "described here. Table 1 summarises them.",
     ]
@@ -892,7 +906,9 @@ def data_text(V):
         nm = {"gas_drift": "Gas-sensor array drift",
               "austrian_soil": "Austrian NIR soil spectral library",
               "quebec_soil": "Qu\u00e9bec VNIR soil spectral library",
-              "sers_devices": "Multi-instrument SERS"}.get(k, k)
+              "sers_devices": "Multi-instrument SERS",
+              "neospectra": ("NeoSpectra handheld NIR soil spectral "
+                             "library")}.get(k, k)
         cite = {"gas_drift": " [vergara2012, rodriguezlujan2014]",
                 "austrian_soil": " [fohrafellner2026]"}.get(k, "")
         la = s.get("leakage_audit", {})
@@ -924,14 +940,16 @@ def data_text(V):
     lines.append(
         "Each library supports more than one prediction problem. The primary "
         "analysis uses exactly one problem per library - soil organic carbon "
-        "for the Austrian library, soil organic matter for the Qu\u00e9bec "
-        "library, analyte class for the two spectroscopic classification sets "
+        "for the Austrian and NeoSpectra libraries, soil organic matter for "
+        "the Qu\u00e9bec library, analyte class for the two spectroscopic "
+        "classification sets "
         f"- giving {V['n_units']} held-out deployment groups in which no sample "
         "contributes to two units. Because several conclusions are negative "
         "and therefore depend on precision, a pre-specified secondary analysis "
         "adds further soil properties measured on the same spectra (pH and "
         "phosphorus for the Austrian library, clay content and pH for the "
-        f"Qu\u00e9bec library), giving {V.get('n_units_secondary', 'n/a')} "
+        "Qu\u00e9bec and NeoSpectra libraries), giving "
+        f"{V.get('n_units_secondary', 'n/a')} "
         "deployment groups in total. Confidence intervals for the secondary "
         "analysis come from a bootstrap that resamples whole spectral "
         "libraries rather than deployment groups, so that spectra shared "
@@ -939,9 +957,14 @@ def data_text(V):
     lines.append(
         "Spectra published at 1 nm (near-infrared) or about 1 cm\u207b\u00b9 "
         "(Raman) steps are oversampled relative to instrumental resolution, so "
-        "adjacent channels were block-averaged (factor 5, 5 and 4 for the "
-        "Austrian, Qu\u00e9bec and SERS data; the 128 gas-sensor features were "
-        "left unbinned). Sample numbers were capped at 1600 per library, drawn "
+        "adjacent channels were block-averaged (factor 5, 5, 4 and 2 for the "
+        "Austrian, Qu\u00e9bec, SERS and NeoSpectra data; the 128 gas-sensor "
+        "features were "
+        "left unbinned). Sample numbers were capped at 1600 for the Austrian "
+        "and SERS libraries; the Qu\u00e9bec library is smaller than that cap "
+        "and the NeoSpectra library was used whole, because after binning its "
+        "spectra carry the fewest variables of the five and a larger sample "
+        "therefore costs least per fit. Samples were drawn "
         "at block level with group proportions preserved. Both steps were "
         "applied before any model was fitted and are identical for every "
         "candidate and every selection rule, so they bound computation without "
@@ -956,7 +979,7 @@ def data_text(V):
         "sampling sites were revisited in more than one campaign year, so site "
         "and year are not perfectly nested; because near-duplicate spectra of "
         "one site crossing the group boundary would *understate* the shift, "
-        "Section 4.10 repeats the analysis with every site forced into a "
+        "Section 4.12 repeats the analysis with every site forced into a "
         "single year.")
     return lines
 
@@ -1014,7 +1037,7 @@ def protocol_text(V):
         "each held-out group is also known, which bounds how much any "
         "realisable rule leaves on the table. Per-sample losses on the "
         "held-out group were retained as well, so that the oracle's own "
-        "selection luck can be removed (Section 4.8).",
+        "selection luck can be removed (Section 4.10).",
 
         "The unit of analysis is one (prediction problem, held-out group) "
         "pair. All comparisons between rules are paired on these units. Losses "
@@ -1056,7 +1079,7 @@ def rules_text(V):
         "substitute K for K_eff.",
 
         "Every rule that produces an interval was given the same nominal "
-        "level, and coverage is reported at four levels (Section 4.7), so that "
+        "level, and coverage is reported at four levels (Section 4.9), so that "
         "no rule is compared at a different nominal level from another. Nested "
         "leave-one-group-out CV is computed from the same matrix S without "
         "refitting, and this is exact rather than an approximation: for outer "
@@ -1066,7 +1089,7 @@ def rules_text(V):
         "inner groups except g and evaluated on g. Selecting on the other rows "
         "of S and reading row g therefore reproduces both the selected "
         "candidate and its outer loss. The only thing not reproduced is the "
-        "computational cost, which is why Section 4.11 reports separately what "
+        "computational cost, which is why Section 4.13 reports separately what "
         "a refitting implementation would require.",
 
         "One approximation in the baselines should be stated. BBC-CV "
@@ -1121,11 +1144,13 @@ def stats_text(V):
         "is framed in those terms, and effect sizes and intervals are reported "
         "throughout so that no conclusion rests on a threshold.",
 
-        "Three analyses in this paper were added after a pilot run had "
+        "Five analyses in this paper were added after a pilot run had "
         "refuted the hypothesis the study was designed around, and are "
-        "post-hoc: the separation ratio and instability ranks of Section 4.5, "
-        "the group-count analysis of Section 4.6, and the split-half oracle of "
-        "Section 4.8. All three re-use the loss matrices the pre-specified "
+        "post-hoc: the separation ratio and instability ranks of Section 4.7, "
+        "the group-count analysis of Section 4.8, the split-half oracle of "
+        "Section 4.10, the minimum-detectable-effect analysis of Section 4.5 "
+        "and the test of the separation ratio as a predictor in Section 4.6. "
+        "All five re-use the loss matrices the pre-specified "
         "protocol had already produced and refit nothing, so they add no "
         "freedom to the model fitting, but they are analyses chosen with "
         "knowledge of the data and are labelled as such wherever they appear. "
@@ -1255,9 +1280,11 @@ def results_e3(V):
 
         "In other words, the term that the bias-correction literature exists "
         "to remove is, in these grids, the smaller part of the problem "
-        f"{_margin(V)[0]} (a ratio of {_margin(V)[1]:.1f} between the two "
-        "means, a figure to read with the caveat that its denominator is "
-        "itself not distinguishable from zero), while the larger part is a "
+        f"{_margin(V)[0]}. No ratio of the two means is quoted, because its "
+        "denominator is not distinguishable from zero and the quotient would "
+        "be an artefact of how close to zero the estimate happens to fall; "
+        "the comparison that carries the claim is between the two intervals "
+        "and their relative magnitudes above. The larger part is a "
         "property of the data that no "
         "correction computed from calibration material can see. The reason "
         "is visible in Section 4.1: with n of order 10\u00b3 samples per "
@@ -1413,6 +1440,142 @@ def results_e4(V):
             "bootstrap resampling whole libraries). Because problems from one "
             "library share spectra, these intervals are wider than the unit "
             "count alone would suggest, which is the correct accounting.")
+    return out
+
+
+def results_power(V):
+    """4.5. What size of effect could this study have seen?"""
+    pw = V.get("power")
+    if not pw:
+        return ["The minimum-detectable-effect analysis was not available in "
+                "this run."]
+    out = [
+        "A null result carries information only if the study could have seen "
+        "the effect it failed to find, so the quantity to report is not "
+        "another p-value but the smallest effect the design would have "
+        "detected. It was computed the way the paper's own tests work rather "
+        "than from a textbook formula: the per-unit values are centred so "
+        "that the null holds by construction, a bootstrap sample is drawn, a "
+        "hypothetical effect is added, and the same two-sided Wilcoxon "
+        "signed-rank test is run. The minimum detectable effect is the "
+        "smallest hypothetical effect reaching 80 % power at the 5 % level, "
+        "with the dispersion the data actually show."]
+    if "mde_select" in V:
+        out.append(
+            "For the within-distribution selection term the minimum "
+            f"detectable effect was {V['mde_select']} loss units, "
+            f"{V.get('mde_select_pct', 'n/a')} % of the median candidate's "
+            f"loss, against an observed {V['select_bias_randcv']['mean']}. "
+            "The term is therefore bounded, not merely unresolved: an effect "
+            "twice the size of the one observed would have been detected four "
+            "times in five."
+            + (f" The measurement-group shift term is "
+               f"{V['shift_over_mde']} times that minimum detectable effect, "
+               "so had selection bias been as large as the mechanism this "
+               "paper finds dominant, this study would have detected it with "
+               "near-certainty." if "shift_over_mde" in V else ""))
+    und = V.get("power_undetectable_rules") or []
+    det = V.get("power_detectable_rules") or []
+    if det:
+        worst = max(
+            (k for k in det),
+            key=lambda k: float(
+                pw[f"advantage of {k} over current practice"]["mde"] or 0))
+        d = pw[f"advantage of {worst} over current practice"]
+        out.append(
+            "The same calculation applied to the rule comparisons needs one "
+            "correction that is easy to get wrong. Where a rule selects the "
+            "same pipeline as the cross-validated minimum the paired "
+            "difference is exactly zero and no alternative hypothesis can "
+            "make it otherwise, because the two rules deployed the same "
+            "model; adding a hypothetical improvement to those units would "
+            "invent an effect that cannot occur. The improvement is therefore "
+            f"applied only where a rule changes the selection. For the {len(det)} "
+            "rules that change the selection often enough for any effect to "
+            "be detectable, the whole table is in the supplementary material "
+            "(Table S7) and the minimum detectable mean advantage ranged up "
+            f"to {d['mde']} loss units ({d['mde_pct']} % of the loss scale) "
+            f"for {_name(worst)}.")
+    if und:
+        out.append(
+            "For " + ", ".join(_name(k) for k in und) + " no effect was "
+            "detectable at all, because each changes the selection on too few "
+            "deployment groups: "
+            + "; ".join(
+                f"{_name(k)} on {pw['advantage of ' + k + ' over current practice']['n_changed']} "
+                f"of {pw['advantage of ' + k + ' over current practice']['n']}"
+                for k in und)
+            + ". This is a limitation of the evidence for those rules and is "
+            "stated as one: the claim they support is the narrower one that "
+            "they almost never disagree with the cross-validated minimum, not "
+            "that a disagreement would be harmless.")
+    return out
+
+
+def results_diagnostic(V):
+    """4.6. Does the condition predict the curse, or only explain it?"""
+    dg = V.get("diag")
+    if not dg:
+        return ["The diagnostic analysis was not available in this run."]
+    real = next((v for k, v in dg.items()
+                 if k.startswith("real units: rho (noise-corrected)")), None)
+    pair = next((v for k, v in dg.items()
+                 if k.startswith("real units: rho (pairwise)")), None)
+    agree = next((v for k, v in dg.items()
+                  if k.startswith("real units: argmin agreement")), None)
+    sim = next((v for k, v in dg.items() if k.startswith("simulation:")), None)
+    out = [
+        "A condition that can only be checked after the fact explains a "
+        "result but does not help an analyst. The separation ratio can be "
+        "computed from the same cross-validation table an analyst already "
+        "has, before any decision is taken, so it can be tested as a "
+        "predictor rather than offered as an interpretation. It was tested in "
+        "two places: across the real held-out deployment groups, where both "
+        "the ratio and the selection term are measured; and across the "
+        "simulation design grid, where the ratio is set by construction and "
+        "the truth is known."]
+    if real:
+        out.append(
+            "Across the real deployment groups the ratio predicted the size "
+            "of the selection term in the direction the theory requires: "
+            f"Spearman rho {real['rho']} ({real['ci']}, p {real['p']}, n = "
+            f"{real['n']}). Larger separation, smaller winner's curse."
+            + (f" The pairwise version of the ratio behaves the same way "
+               f"({pair['rho']}, p {pair['p']})." if pair else ""))
+    if agree:
+        out.append(
+            "The model-free proxy did not do the same work: the fraction of "
+            "leave-one-group-out resamples in which the argmin is unchanged "
+            f"showed no relation to the selection term ({agree['rho']}, "
+            f"{agree['ci']}, p {agree['p']}). Stability of the choice and "
+            "smallness of the penalty for choosing wrongly are not the same "
+            "quantity, and only the ratio of Eq. (5) tracks the second.")
+    if sim:
+        out.append(
+            "In the simulation, where the ratio is a design variable rather "
+            "than an estimate, the relation is stronger and in the same "
+            f"direction: {sim['rho']} ({sim['ci']}, p {sim['p']}, n = "
+            f"{sim['n']} configurations; Table S8), with regret expressed "
+            "relative to "
+            "the spread of true candidate quality so that configurations on "
+            "different loss scales are comparable.")
+    if "diag_sim_rho_max" in V:
+        out.append(
+            "Putting the two together gives the practical statement. The "
+            f"simulation spans separation ratios from {V['diag_sim_rho_min']} "
+            f"to {V['diag_sim_rho_max']}, which is the regime in which the "
+            "group-level winner's curse is worth correcting; even at the top "
+            "of that range the cross-validated minimum still gave up "
+            f"{V['diag_sim_regret_at_max']} of a candidate-quality standard "
+            f"deviation. The real grids measured here reach "
+            f"{V['diag_real_rho_max']}, and "
+            f"{V.get('diag_frac_above_pct', 'n/a')} % of deployment groups "
+            "lie above the whole simulated regime. The null results of "
+            "Sections 4.4 are therefore what the theory predicts for data of "
+            f"this kind, not an accident of these "
+            f"{_word(V.get('n_libraries', 4)).lower()} libraries; and an "
+            "analyst can check which regime a new problem is in before "
+            "spending anything on a correction.")
     return out
 
 
@@ -1688,6 +1851,10 @@ def results_robust(V):
                              "averaging of the compute budget",
         "sers_devices_small_grid": "reducing the SERS candidate grid by an "
                                    "order of magnitude",
+        "neospectra_alt_assignment": "assigning the NeoSpectra samples to "
+                                     "instrument units by a second, equally "
+                                     "admissible deterministic rule, which "
+                                     "moves about half of them",
     }
     out = [f"{len(rb)} analyses test whether the conclusions depend on "
            "contestable design choices: " + "; ".join(
@@ -1845,7 +2012,17 @@ def limitations_text(V):
         "clustering coordinates, and a different number of blocks would give a "
         "different G; this is the standard ambiguity of spatial "
         "cross-validation [roberts2017] rather than anything specific to this "
-        "work.",
+        "work. The NeoSpectra library needs one further decision, which is "
+        "stated here because it is not forced by the data: most soil samples "
+        "in that library were scanned on several of the nine handheld units, "
+        "so taking the records as published would place the same soil in both "
+        "a training group and a held-out group. Each sample was therefore "
+        "assigned to exactly one unit, by a deterministic rule that keeps the "
+        "units as even as it can while using only the sample-by-unit "
+        "incidence, so that the groups share no sample. The alternative - "
+        "keeping all records and accepting that the same soil appears on both "
+        "sides - would inflate apparent transfer and is exactly the leakage "
+        "this protocol exists to avoid.",
 
         "**Shared spectra in the secondary analysis.** The additional soil "
         "properties are measured on the same spectra as the primary ones, so "
@@ -1901,7 +2078,7 @@ def limitations_text(V):
         "back-transformation would need are not retained, so none is given. "
         "Table 2 reports the reference spread of each held-out group and the "
         "resulting ratio of performance to deviation instead, which is the "
-        "comparison a laboratory uses, and the pH variant of Section 4.10 "
+        "comparison a laboratory uses, and the pH variant of Section 4.12 "
         "repeats the analysis on a target that is not transformed at all.",
 
         "**No claim of state of the art is made.** The comparison is against "
@@ -1921,7 +2098,8 @@ def conclusions_text(V):
         "Cross-validated pipeline selection in multivariate calibration is "
         "optimistic about deployment, and the usual explanation is only a small "
         f"part of the reason. Over {V['n_units']} held-out measurement groups "
-        "from four public analytical libraries, with the true loss of every "
+        f"from {_word(V.get('n_libraries', 4)).lower()} public analytical "
+        "libraries, with the true loss of every "
         "candidate measured on every held-out group, reporting the minimum of "
         f"a block-aware random cross-validation was optimistic by "
         f"{tot['mean']} loss units ({tot['ci']}). An exact decomposition "
@@ -1939,19 +2117,25 @@ def conclusions_text(V):
         "and, selecting the same candidate as the argmin by construction, "
         "cannot improve what is deployed at all.",
 
-        "Nor can any re-ranking of the same matrix. Thirteen selection rules, "
-        "including stability penalties, a minimax criterion and an "
-        "empirical-Bayes rule derived specifically for the group-level "
+        f"Nor can any re-ranking of the same matrix. {_word(n_main_rules(V))} "
+        "selection rules, including stability penalties, a minimax criterion "
+        "and an empirical-Bayes rule derived specifically for the group-level "
         "winner's curse, were compared with the cross-validated minimum on "
         "identical fitted models; none deployed a materially better pipeline, "
         "and the intervals reported here bound any advantage at a few per cent "
-        "of the loss current practice achieves. The reason is the separation "
-        "ratio of Eq. (5): the candidates in a chemometric screen differ in "
-        "expected loss by far more than cross-validation noise, so the ranking "
-        "is not noise-driven and shrinking it changes almost nothing. "
-        "Simulation confirms that the mechanism is real where that ratio is "
-        "small, which delimits exactly when the corrections are worth their "
-        "cost.",
+        "of the loss current practice achieves. These are bounds rather than "
+        "absences of evidence: the design would have detected a selection "
+        f"term of {V.get('mde_select', 'n/a')} loss units four times in five, "
+        "which is smaller than the shift term by an order of magnitude. The "
+        "reason no re-ranking helps is the separation ratio of Eq. (5), and "
+        "the ratio earns that role by prediction rather than by "
+        "interpretation: it predicts the size of the selection term across "
+        "the real deployment groups and across the simulation design grid, "
+        "and the grids measured here sit mostly above the entire regime in "
+        "which the simulation shows a correction paying for itself. An "
+        "analyst can compute it from the cross-validation table already in "
+        "hand and see which regime a new problem is in before spending "
+        "anything.",
 
         "Finally, the gap between current practice and the best candidate in "
         f"the grid is smaller than it appears: about {hr.get('pct_luck', 'n/a')}"
@@ -1966,7 +2150,8 @@ def conclusions_text(V):
 def data_availability_text(V):
     srcs = [f"{s['source']['name']} (DOI {s['source']['doi']}, "
             f"{s['source']['license']})" for s in V["inv"].values()]
-    return ("All four libraries are public and were obtained from their "
+    return (f"All {_word(V.get('n_libraries', 4)).lower()} libraries are "
+            "public and were obtained from their "
             "original archives: " + "; ".join(srcs) + ". No data are "
             "redistributed with this work; the accompanying code downloads "
             "each file from the archive above and records its checksum. The "

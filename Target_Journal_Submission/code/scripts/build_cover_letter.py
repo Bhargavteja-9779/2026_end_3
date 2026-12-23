@@ -103,7 +103,9 @@ def main():
       "loss of whatever any rule selects is known exactly, every rule is "
       f"scored on identical fitted models, and no rule can be favoured by the "
       f"evaluation. The study covers {V['n_units']} held-out deployment groups "
-      "across four public libraries and four distinct shift mechanisms.")
+      f"across {V.get('n_libraries', 5)} public libraries and five distinct "
+      "shift mechanisms, including unit-to-unit variation between nominally "
+      "identical low-cost handheld spectrometers.")
 
     P("Four findings follow, and we think the third and fourth are the ones "
       f"your readers will act on. First, deployment optimism decomposes "
@@ -134,7 +136,14 @@ def main():
       "from that regime because a two-component PLS model and a deep random "
       "forest simply are not near-tied. The condition is computable from the "
       "same matrix before any decision is taken, so a reader can check whether "
-      "their own study is the exception.")
+      "their own study is the exception - and we test it as a predictor rather "
+      "than offering it as an interpretation, showing that it tracks the size "
+      "of the selection term both across the real deployment groups and across "
+      "the simulation design grid. We also report, for every null in the "
+      "paper, the minimum effect the design would have detected at 80 % power, "
+      "so that each null reads as a bound; where a rule changes the selection "
+      "too rarely for any effect to be detectable, we say so instead of "
+      "claiming equivalence.")
 
     P("A fifth result is methodological and applies well beyond this paper. "
       "The oracle commonly quoted in such comparisons - the best model in the "
@@ -157,7 +166,8 @@ def main():
 
     P("We also state plainly what the study does not establish. We make no "
       "claim of state of the art, and no claim that no better selection rule "
-      "exists - only that none of thirteen, on four libraries, beat the "
+      f"exists - only that none of thirteen, on {V.get('n_libraries', 5)} "
+      "libraries, beat the "
       "minimum by more than the bounds we report. The findings are specific to "
       "grids of classical chemometric pipelines; deep-learning pipelines were "
       "not screened. The number of measurement groups available in public "
@@ -166,7 +176,8 @@ def main():
       "secondary analysis whose confidence intervals resample whole spectral "
       "libraries so that shared spectra are not mistaken for replication.")
 
-    P("All four libraries are public and openly licensed; we redistribute none "
+    P(f"All {V.get('n_libraries', 5)} libraries are public and openly "
+      "licensed; we redistribute none "
       "of them, and the accompanying code downloads each from its original "
       "archive and records its checksum. The complete analysis is reproduced "
       "by a single command, and every number in the manuscript is substituted "

@@ -1,7 +1,7 @@
 # Reproducing this study
 
 Everything reported in the manuscript — every figure, table and number — is produced by
-the pipeline in this directory from four public datasets. No results are hand-entered:
+the pipeline in this directory from five public datasets. No results are hand-entered:
 the manuscript text substitutes its numbers from the machine-generated files under
 `results/`, and the build fails rather than printing a stale or missing value.
 
@@ -17,7 +17,7 @@ required or used. `joblib` parallelism is the only concurrency, controlled by `-
 
 ## 2. Data
 
-The four libraries are public and openly licensed. **None of them is redistributed
+The five libraries are public and openly licensed. **None of them is redistributed
 here.** `scripts/download_data.py` fetches each from its original archive and prepares
 the Austrian library into a compact array:
 
@@ -31,6 +31,15 @@ python scripts/download_data.py --root ../../data_cache
 | `austrian_soil` | Austrian NIR soil spectral library | CC BY 4.0 | 10.5281/zenodo.17941270 |
 | `quebec_soil` | SLiQ, Québec VNIR soil library | CC BY-SA 4.0 | 10.5281/zenodo.24120738 |
 | `sers_devices` | Multi-instrument SERS | CC BY 4.0 | 10.5281/zenodo.23372983 |
+| `neospectra` | NeoSpectra handheld NIR soil library (Woodwell/KSSL) | CC BY 4.0 | 10.5281/zenodo.7600137 |
+
+The NeoSpectra library needs one thing said about it here, because it is the only one whose
+groups are not given by the data. Most of its 2,104 soils were scanned on several of the
+nine handheld units, so the published records would place the same soil in a training group
+and in a held-out group. `load_neospectra` assigns each sample to exactly one unit first,
+deterministically and without a seed; `tests/test_group_disjointness.py` asserts that no
+sample reaches two groups. Passing `assignment="alternate"` gives a second, equally
+admissible assignment, which the robustness stage runs.
 
 To confirm you obtained the same bytes:
 

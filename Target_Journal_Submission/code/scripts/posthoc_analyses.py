@@ -94,15 +94,48 @@ def sigma_rank_within_tied(S: np.ndarray, k: int, n_se: float = 1.0):
     return float(np.mean(sd < _interaction_sd(S)[k])), int(len(tied))
 
 
-def _load(results_dir: str, seed_only: int | None = 20260101):
-    """Yield (meta, outer_record, sample_loss or None) for every stored run."""
+def _main_run_tags(results_dir: str) -> set:
+    """The stems that belong to the main run, not to a variant.
+
+    Every stored run writes ``raw_<tag>_seed<seed>.json`` into the same folder:
+    the main run writes one file per prediction problem, and the robustness and
+    seed-replicate stages write further files whose tag carries an extra
+    segment (``quebec_soil_quebec_no_binning``, ``sers_devices_seedrep``).
+    A post-hoc analysis that reads the folder indiscriminately therefore counts
+    some deployment groups several times and mixes variants into a headline
+    figure. The problem keys in ``problem_meta.json`` name the main run exactly,
+    so they are the filter; with no metadata file the filter is empty and every
+    run is read, which is the old behaviour and is correct for a bare pilot
+    directory.
+    """
+    p = os.path.join(results_dir, "problem_meta.json")
+    if not os.path.exists(p):
+        return set()
+    with open(p) as fh:
+        return set(json.load(fh))
+
+
+def _load(results_dir: str, seed_only: int | None = 20260101,
+          main_only: bool = True):
+    """Yield (meta, outer_record, sample_loss or None) for every stored run.
+
+    ``main_only`` keeps only the main run's files, which is what every headline
+    analysis wants; the robustness stage reads its own variants directly.
+    """
     logs = os.path.join(results_dir, "experiment_logs")
+    keep = _main_run_tags(results_dir) if main_only else set()
     for path in sorted(glob.glob(os.path.join(logs, "raw_*.json"))):
         with open(path) as fh:
             blob = json.load(fh)
         if seed_only is not None and int(blob["seed"]) != seed_only:
             continue
         stem = os.path.basename(path)[len("raw_"):-len(".json")]
+        if keep:
+            tag = stem
+            if f"_seed{blob['seed']}" in tag:
+                tag = tag[:tag.rindex(f"_seed{blob['seed']}")]
+            if tag not in keep:
+                continue
         npz_path = os.path.join(logs, f"sampleloss_{stem}.npz")
         npz = np.load(npz_path) if os.path.exists(npz_path) else None
         for rec in blob["outer"]:
@@ -518,14 +551,307 @@ def analytical_context(results_dir: str, data_root: str | None = None,
     return df
 
 
+def power_analysis(results_dir: str, n_boot: int = 4000, alpha: float = 0.05,
+                   target_power: float = 0.80, seed: int = 20260101
+                   ) -> pd.DataFrame:
+    """What size of effect would this study have detected?
+
+    A null result is only informative if the study could have seen the effect
+    it failed to find, so the quantity a reader needs is the minimum
+    detectable effect, not another p-value.  This computes it the way the
+    paper's own tests work rather than from a textbook formula: the test is a
+    two-sided Wilcoxon signed-rank test over the held-out deployment groups,
+    the dispersion is the dispersion actually observed, and the calculation is
+    a resampling one.
+
+    For each quantity of interest the observed per-unit values are centred, so
+    that the null is true by construction; then for a grid of shifts a bootstrap
+    sample of the centred values is drawn, the shift is added, and the test is
+    run.  The proportion of rejections is the power at that shift, and the
+    minimum detectable effect is the smallest shift on the grid reaching
+    ``target_power``.  Reporting it next to the measured shift term tells a
+    reader whether "not distinguishable from zero" means "small" or "we could
+    not have seen it either way".
+
+    Three quantities are covered: the within-distribution selection term, the
+    same term on the scale-free axis, and the paired advantage of each
+    selection rule over current practice.
+    """
+    from scipy import stats as _st
+
+    rng = np.random.default_rng(seed)
+    dec_path = os.path.join(results_dir, "decomposition.csv")
+    raw_path = os.path.join(results_dir, "raw_results.csv")
+    rows = []
+
+    def _mde(v: np.ndarray, label: str, scale: float | None = None,
+             structural_ties: bool = False):
+        """Minimum detectable effect for one quantity.
+
+        ``structural_ties`` matters for the rule comparisons. Where a rule
+        selects the same pipeline as current practice the paired difference is
+        exactly zero, and no alternative hypothesis can make it anything else:
+        the two rules deployed the same model. Adding a constant to those
+        units would invent an effect that cannot occur and would report a
+        minimum detectable effect far smaller than the study can really see.
+        With this flag the hypothetical improvement is applied only to the
+        units where the rule actually changes the selection, and the effect is
+        then reported both per changed unit and as the mean over all units,
+        which is the quantity the paper compares.
+        """
+        v = np.asarray(v, dtype=float)
+        v = v[np.isfinite(v)]
+        n = v.size
+        if n < 6:
+            return
+        c = v - np.median(v)
+        spread = float(np.std(c, ddof=1))
+        if spread <= 0:
+            return
+        act = (np.abs(v) > 0) if structural_ties else np.ones(n, bool)
+        n_act = int(act.sum())
+        if structural_ties and n_act < 3:
+            rows.append({
+                "quantity": label, "n_units": n, "n_units_rule_changes": n_act,
+                "observed_mean": float(np.mean(v)),
+                "observed_median": float(np.median(v)),
+                "observed_sd": spread, "mde_80pct": float("nan"),
+                "mde_on_changed_units": float("nan"),
+                "mde_as_pct_of_scale": float("nan"),
+                "note": "the rule changes the selection on too few units for "
+                        "any effect to be detectable",
+                "alpha": alpha, "target_power": target_power,
+                "n_boot_per_grid_point": 0})
+            return
+        # a grid of candidate effects, from a twentieth to three standard
+        # deviations of the observed per-unit values
+        grid = np.linspace(spread / 20.0, 3.0 * spread, 60)
+        idx = rng.integers(0, n, size=(n_boot, n))
+        draws = c[idx]
+        mask = act[idx]
+        mde = float("nan")
+        for d in grid:
+            shifted = draws + d * mask
+            # Wilcoxon on each row; the exact test is slow, so use the normal
+            # approximation the same way scipy does for n > 25 and the exact
+            # test below that, via scipy itself on a subsample of rows
+            rej = 0
+            take = min(n_boot, 1200)
+            for r in range(take):
+                x = shifted[r]
+                if np.all(x == 0):
+                    continue
+                p = _st.wilcoxon(x, alternative="two-sided").pvalue
+                rej += int(p < alpha)
+            pw = rej / float(take)
+            if pw >= target_power:
+                mde = float(d)
+                break
+        mean_effect = mde * (n_act / float(n)) if np.isfinite(mde) else mde
+        rows.append({
+            "quantity": label, "n_units": n, "n_units_rule_changes": n_act,
+            "observed_mean": float(np.mean(v)),
+            "observed_median": float(np.median(v)),
+            "observed_sd": spread,
+            "mde_80pct": mean_effect,
+            "mde_on_changed_units": mde,
+            "mde_over_observed_abs_mean": (mean_effect / abs(float(np.mean(v)))
+                                           if np.mean(v) != 0 else float("nan")),
+            "mde_as_pct_of_scale": (100.0 * mean_effect / scale
+                                    if scale and np.isfinite(mean_effect)
+                                    else float("nan")),
+            "note": "", "alpha": alpha, "target_power": target_power,
+            "n_boot_per_grid_point": min(n_boot, 1200),
+        })
+
+    if os.path.exists(dec_path):
+        dec = pd.read_csv(dec_path)
+        if "tier" in dec.columns and (dec["tier"] == "primary").any():
+            dec = dec[dec["tier"] == "primary"]
+        sel = (dec["rand_selected_true_in"] - dec["cv_rand_min"]).to_numpy(float)
+        den = dec["median_out_all_candidates"].to_numpy(float)
+        scale = float(np.nanmedian(den[np.abs(den) > 1e-9]))
+        _mde(sel, "within-distribution selection bias (loss units)", scale)
+        rel = np.where(np.abs(den) > 1e-9, 100.0 * sel / den, np.nan)
+        _mde(rel, "within-distribution selection bias (% of median candidate)")
+        shift = dec["mean_shift_all_candidates"].to_numpy(float)
+        _mde(shift, "measurement-group shift (loss units)", scale)
+
+    if os.path.exists(raw_path):
+        raw = pd.read_csv(raw_path)
+        if "tier" in raw.columns and (raw["tier"] == "primary").any():
+            raw = raw[raw["tier"] == "primary"]
+        piv = raw.pivot_table(index=["dataset", "held_out_group"],
+                              columns="rule", values="true_new_group_loss")
+        if "cv_argmin" in piv.columns:
+            ref = piv["cv_argmin"].to_numpy(float)
+            scale = float(np.nanmedian(ref[np.abs(ref) > 1e-9]))
+            for r in piv.columns:
+                if r == "cv_argmin":
+                    continue
+                d = ref - piv[r].to_numpy(float)       # positive = rule better
+                if np.allclose(np.nan_to_num(d), 0.0):
+                    continue
+                _mde(d, f"advantage of {r} over current practice", scale,
+                     structural_ties=True)
+    return pd.DataFrame(rows)
+
+
+def diagnostic(results_dir: str, seed: int = 20260101) -> pd.DataFrame:
+    """Is the separation ratio a usable diagnostic, or only an explanation?
+
+    Section 2 derives a condition - the separation ratio of Eq. (5) - under
+    which the group-level winner's curse is negligible, and the paper uses it
+    to explain its null results.  An explanation that cannot be checked in
+    advance is of no use to an analyst, so this tests whether the ratio
+    actually predicts the size of the selection term, in two places where the
+    answer can be checked:
+
+    * across the real held-out deployment groups, where the ratio is measured
+      from the stored matrices and the selection term is measured directly;
+    * across the simulation design grid, where the ratio is set by design and
+      the truth is known, so the relation can be seen without measurement
+      error in the predictor.
+
+    Rank correlations are reported with bootstrap intervals, together with the
+    ratio above which the simulated selection term stays below one per cent of
+    the loss, which is the number an analyst would use.
+    """
+    from scipy import stats as _st
+
+    rng = np.random.default_rng(seed)
+    rows = []
+    sim_rho_lo = sim_rho_hi = regret_at_hi = float("nan")
+    frac_real_above = float("nan")
+
+    def _corr(x, y, label, n):
+        x = np.asarray(x, float); y = np.asarray(y, float)
+        ok = np.isfinite(x) & np.isfinite(y)
+        x, y = x[ok], y[ok]
+        if x.size < 6:
+            return
+        r = _st.spearmanr(x, y)
+        boot = []
+        for _ in range(4000):
+            i = rng.integers(0, x.size, x.size)
+            if np.all(x[i] == x[i][0]) or np.all(y[i] == y[i][0]):
+                continue
+            boot.append(_st.spearmanr(x[i], y[i]).statistic)
+        lo, hi = (np.nanpercentile(boot, [2.5, 97.5]) if boot
+                  else (np.nan, np.nan))
+        rows.append({"source": label, "n": int(x.size),
+                     "spearman_rho": float(r.statistic),
+                     "p_value": float(r.pvalue),
+                     "ci95_lo": float(lo), "ci95_hi": float(hi)})
+
+    # --- real data: measured separation ratio against measured selection term
+    sep_path = os.path.join(results_dir, "separation.csv")
+    dec_path = os.path.join(results_dir, "decomposition.csv")
+    if os.path.exists(sep_path) and os.path.exists(dec_path):
+        sep = pd.read_csv(sep_path)
+        dec = pd.read_csv(dec_path)
+        if "tier" in dec.columns and (dec["tier"] == "primary").any():
+            dec = dec[dec["tier"] == "primary"]
+        dec = dec.copy()
+        dec["select"] = dec["rand_selected_true_in"] - dec["cv_rand_min"]
+        den = dec["median_out_all_candidates"].to_numpy(float)
+        dec["select_pct"] = np.where(np.abs(den) > 1e-9,
+                                     100.0 * dec["select"] / den, np.nan)
+        key = ["dataset", "held_out_group"]
+        # separation.csv is built from every stored run, so a (problem, group)
+        # pair appears more than once: once for the main run and again for each
+        # robustness variant and seed replicate that re-used the same problem.
+        # Merging it as it stands would count the same deployment group several
+        # times and overstate n. Collapse to one row per pair first; rows whose
+        # key belongs to no primary problem (the robustness variants are stored
+        # under library keys) then drop out of the inner join by themselves.
+        sepu = (sep.groupby(key, as_index=False)
+                   [["rho_corrected", "rho_pairwise", "argmin_agreement"]]
+                   .mean())
+        m = dec.merge(sepu, on=key, how="inner")
+        if m.duplicated(key).any():                 # defensive: never silent
+            raise SystemExit("the separation merge is not one-to-one")
+        if len(m):
+            _corr(m["rho_corrected"], m["select_pct"].abs(),
+                  "real units: rho (noise-corrected) vs |selection term| (%)",
+                  len(m))
+            _corr(m["rho_pairwise"], m["select_pct"].abs(),
+                  "real units: rho (pairwise) vs |selection term| (%)", len(m))
+            _corr(m["argmin_agreement"], m["select_pct"].abs(),
+                  "real units: argmin agreement vs |selection term| (%)",
+                  len(m))
+
+    # --- simulation: the ratio is a design variable, so the relation is clean
+    sim_path = os.path.join(results_dir, "simulation.csv")
+    if os.path.exists(sim_path):
+        sim = pd.read_csv(sim_path)
+        if "rule" in sim.columns:
+            sim = sim[sim["rule"] == "cv_argmin"]
+        need = {"G", "tau", "het", "regret_vs_best"}
+        if need <= set(sim.columns) and len(sim):
+            # The simulation's own separation ratio, from its design
+            # parameters rather than from a column: the generator draws
+            # mu_k ~ N(0, tau^2) and sigma_k = exp(U(-het, het)), so
+            # sd_k(mu_k) = tau and mean_k(sigma_k) = sinh(het)/het, giving
+            # rho = tau * sqrt(G) * het / sinh(het). The simulation's loss
+            # scale is arbitrary, so regret is expressed relative to tau, the
+            # spread of true candidate quality: a regret of 0.1 means the
+            # argmin lands within a tenth of that spread of the best
+            # candidate.
+            het = sim["het"].to_numpy(float)
+            mean_sigma = np.where(het > 0, np.sinh(het) / np.where(het > 0, het, 1.0), 1.0)
+            sim = sim.assign(
+                rho_sep=(sim["tau"].to_numpy(float)
+                         * np.sqrt(sim["G"].to_numpy(float)) / mean_sigma),
+                regret_rel=(sim["regret_vs_best"].to_numpy(float)
+                            / sim["tau"].to_numpy(float)))
+            g = (sim.groupby("config_id")
+                    .agg(rho_sep=("rho_sep", "mean"),
+                         regret_rel=("regret_rel", "mean")).reset_index())
+            _corr(g["rho_sep"], g["regret_rel"],
+                  "simulation: separation ratio vs regret of the argmin "
+                  "(relative to the spread of candidate quality)", len(g))
+            g = g[np.isfinite(g["rho_sep"])]
+            if len(g):
+                sim_rho_lo = float(g["rho_sep"].min())
+                sim_rho_hi = float(g["rho_sep"].max())
+                regret_at_hi = float(
+                    g.loc[g["rho_sep"].idxmax(), "regret_rel"])
+    real_lo = real_hi = float("nan")
+    if os.path.exists(sep_path):
+        sep = pd.read_csv(sep_path)
+        sep = sep.groupby(["dataset", "held_out_group"], as_index=False)[
+            ["rho_corrected"]].mean()
+        v = sep["rho_corrected"].to_numpy(float)
+        v = v[np.isfinite(v)]
+        if v.size:
+            real_lo, real_hi = float(v.min()), float(v.max())
+            if np.isfinite(sim_rho_hi):
+                frac_real_above = float(np.mean(v >= sim_rho_hi))
+
+    # The comparison that matters is not a threshold but the two ranges. The
+    # simulation was built to span the regime in which the group-level
+    # winner's curse bites; if the measured ratios of real chemometric grids
+    # sit above that regime, the null results are what the theory predicts
+    # rather than an accident of these libraries.
+    out = pd.DataFrame(rows)
+    out["sim_rho_min"] = sim_rho_lo
+    out["sim_rho_max"] = sim_rho_hi
+    out["sim_relative_regret_at_max_rho"] = regret_at_hi
+    out["real_rho_min"] = real_lo
+    out["real_rho_max"] = real_hi
+    out["fraction_of_real_units_above_sim_max"] = frac_real_above
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     here = os.path.dirname(os.path.abspath(__file__))
     root = os.path.abspath(os.path.join(here, "..", ".."))
     ap.add_argument("--results", default=os.path.join(root, "results"))
     ap.add_argument("--analyses", nargs="+",
-                    default=["alpha", "groups", "instability",
-                             "headroom", "context", "separation"])
+                    default=["alpha", "groups", "instability", "headroom",
+                             "context", "separation", "power", "diagnostic"])
     args = ap.parse_args()
 
     if "alpha" in args.analyses:
@@ -582,6 +908,16 @@ def main():
             print(df.groupby("problem")[["loss_cv_argmin", "rpd",
                                          "loss_vs_constant_predictor"]]
                     .mean().round(3).to_string())
+
+    if "power" in args.analyses:
+        df = power_analysis(args.results)
+        df.to_csv(os.path.join(args.results, "power_analysis.csv"), index=False)
+        print(f"[posthoc] power_analysis.csv: {len(df)} rows")
+
+    if "diagnostic" in args.analyses:
+        df = diagnostic(args.results)
+        df.to_csv(os.path.join(args.results, "diagnostic.csv"), index=False)
+        print(f"[posthoc] diagnostic.csv: {len(df)} rows")
 
     return 0
 

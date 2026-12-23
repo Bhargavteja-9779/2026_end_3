@@ -39,12 +39,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 # Spectral binning factor per dataset (see src.data.datasets.bin_spectra).
 BIN_FACTOR = {"austrian_soil": 5, "quebec_soil": 5, "sers_devices": 4,
-              "gas_drift": 1}
+              "gas_drift": 1, "neospectra": 2}
 # Sample caps (compute budget); applied at block level, identical for all rules.
 N_CAP = {"quick": {"austrian_soil": 600, "quebec_soil": 793,
-                   "sers_devices": 600, "gas_drift": 600},
+                   "sers_devices": 600, "gas_drift": 600,
+                   "neospectra": 600},
          "full": {"austrian_soil": 1600, "quebec_soil": 793,
-                  "sers_devices": 1600, "gas_drift": 1600}}
+                  "sers_devices": 1600, "gas_drift": 1600,
+                  "neospectra": 2106}}
 # One *prediction problem* per row: a spectral library plus a target.  The
 # primary analysis uses one problem per library, so that no sample appears in
 # more than one unit; the secondary analysis adds further soil properties
@@ -58,10 +60,13 @@ PROBLEMS = [
     ("sers_devices",   "sers_devices",  None,         "primary",   "sers_devices"),
     ("austrian_SOC",   "austrian_soil", "SOC",        "primary",   "austrian_soil"),
     ("quebec_SOM",     "quebec_soil",   "SOM",        "primary",   "quebec_soil"),
+    ("neospectra_SOC", "neospectra",    "eoc_tot_c",  "primary",   "neospectra"),
     ("austrian_pH",    "austrian_soil", "pH_CaCl2",   "secondary", "austrian_soil"),
     ("austrian_P",     "austrian_soil", "Phosphorus", "secondary", "austrian_soil"),
     ("quebec_clay",    "quebec_soil",   "Clay",       "secondary", "quebec_soil"),
     ("quebec_pH",      "quebec_soil",   "pH_Water",   "secondary", "quebec_soil"),
+    ("neospectra_pH",  "neospectra",    "ph_h2o",     "secondary", "neospectra"),
+    ("neospectra_clay", "neospectra",   "clay_tot_psa", "secondary", "neospectra"),
 ]
 PRIMARY_ONLY = [p for p in PROBLEMS if p[3] == "primary"]
 DATASETS = [p[1] for p in PRIMARY_ONLY]          # kept for the data stage
@@ -267,7 +272,18 @@ def stage_robust(args, out):
         ds = subsample_grouped(ds, N_CAP[args.mode]["quebec_soil"], MASTER_SEED)
         go(ds, f"quebec_{nb}_blocks", grid="quick")
 
-    # (f) full spectral resolution, to test whether the declared compute budget
+    # (f) the NeoSpectra library under a second, equally admissible assignment
+    #     of samples to instrument units. The assignment is a decision rather
+    #     than a property of the data (most soils were scanned on several
+    #     units), so a reviewer is entitled to ask whether the conclusion
+    #     depends on which admissible assignment was taken. This one reassigns
+    #     about half the samples and keeps the same nine units.
+    ds = bin_spectra(_ld("neospectra", args.data_root, assignment="alternate"),
+                     BIN_FACTOR["neospectra"])
+    ds = subsample_grouped(ds, N_CAP[args.mode]["neospectra"], MASTER_SEED)
+    go(ds, "neospectra_alt_assignment", grid="quick")
+
+    # (g) full spectral resolution, to test whether the declared compute budget
     #     (adjacent-channel averaging) is what produces the null results.  The
     #     Quebec library is used because it is small enough to run unbinned, and
     #     the reduced grid keeps the cost of 2151 variables affordable.
@@ -340,7 +356,9 @@ def stage_posthoc(args, out):
             ("instability", ph.instability_table, "instability_rank.csv"),
             ("headroom", ph.headroom, "headroom.csv"),
             ("separation", ph.separation, "separation.csv"),
-            ("context", ph.analytical_context, "analytical_context.csv")):
+            ("context", ph.analytical_context, "analytical_context.csv"),
+            ("power", ph.power_analysis, "power_analysis.csv"),
+            ("diagnostic", ph.diagnostic, "diagnostic.csv")):
         path = os.path.join(out, csv)
         if not args.no_resume and os.path.exists(path):
             print(f"[posthoc] {csv}: already present, kept", flush=True)

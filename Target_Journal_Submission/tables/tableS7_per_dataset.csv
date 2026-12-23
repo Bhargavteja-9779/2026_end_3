@@ -13,6 +13,13 @@ Gas sensor array,BBC-CV (sample),0.2109,+0.0933,10
 Gas sensor array,BBC-CV (group),0.2109,+0.0148,10
 Gas sensor array,Nested LOGO-CV,0.2109,+0.0162,10
 Gas sensor array,GEB-Select (proposed),0.2059,+0.0552,10
+NeoSpectra SOC,CV argmin (current practice),0.3090,+0.0193,9
+NeoSpectra SOC,1-SE rule,0.3088,+0.0004,9
+NeoSpectra SOC,TT correction,0.3090,+0.0009,9
+NeoSpectra SOC,BBC-CV (sample),0.3090,+0.0254,9
+NeoSpectra SOC,BBC-CV (group),0.3090,+0.0064,9
+NeoSpectra SOC,Nested LOGO-CV,0.3090,+0.0051,9
+NeoSpectra SOC,GEB-Select (proposed),0.3086,+0.0160,9
 Québec SOM,CV argmin (current practice),0.1327,+0.0106,8
 Québec SOM,1-SE rule,0.1399,+0.0103,8
 Québec SOM,TT correction,0.1327,-0.0112,8

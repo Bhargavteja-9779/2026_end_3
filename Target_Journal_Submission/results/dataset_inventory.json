@@ -239,5 +239,65 @@
       "target_between_group_sd": 0.10731595460088618,
       "target_pooled_sd": 0.28148679114404196
     }
+  },
+  "neospectra": {
+    "key": "neospectra",
+    "n_samples": 2104,
+    "n_features": 128,
+    "task": "regression",
+    "target": "eoc_tot_c",
+    "n_groups": 9,
+    "group_meaning": "handheld NIR spectrometer unit (9 devices)",
+    "group_sizes": {
+      "NEO1": 166,
+      "NEO2": 165,
+      "NEO3": 165,
+      "NEO4": 164,
+      "NEO5": 165,
+      "NEO6": 165,
+      "NEO7": 129,
+      "NEO8": 492,
+      "NEO9": 493
+    },
+    "n_blocks": 2104,
+    "target_mean": 0.06177220153251446,
+    "target_sd": 0.49403829462991916,
+    "target_range": [
+      -1.75448733218585,
+      1.7314275870509481
+    ],
+    "source": {
+      "name": "NeoSpectra Handheld NIR Soil Spectral Library (Woodwell/KSSL)",
+      "url": "https://zenodo.org/records/7600137/files/Neospectra_WoodwellKSSL_avg_soil%2Bsite%2BNIR.csv?download=1",
+      "doi": "10.5281/zenodo.7600137",
+      "license": "CC BY 4.0",
+      "group_meaning": "handheld NIR spectrometer unit (9 devices)",
+      "task": "regression"
+    },
+    "notes": {
+      "spectral_range_nm": "1350-2550",
+      "target_transform": "log10",
+      "sample_to_device": "each soil sample assigned to exactly one device, balanced, deterministic",
+      "min_group_n": "60",
+      "spectral_binning_factor": "2",
+      "n_features_after_binning": "128"
+    },
+    "fingerprint": "a2816e856470d1c3",
+    "leakage_audit": {
+      "n_samples": 2104,
+      "exact_duplicate_row_groups": 0,
+      "rows_in_duplicate_groups": 0,
+      "rows_in_cross_group_duplicate_groups": 0,
+      "blocks_straddling_groups": 0,
+      "n_blocks": 2104,
+      "median_nn_distance_within_group": 1.0206107014323347,
+      "median_nn_distance_across_groups": 0.6827591749172812,
+      "target_group_mean_range": [
+        -0.23310543603212475,
+        0.17451624483767073
+      ],
+      "target_between_group_sd": 0.14791246149668455,
+      "target_pooled_sd": 0.4941557410346759
+    }
   }
 }

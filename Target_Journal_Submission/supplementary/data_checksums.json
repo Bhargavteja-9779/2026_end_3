@@ -15,6 +15,11 @@
    "derived_by_this_repository": false,
    "sha256": "91e8f466f202e7a093d657673ce47311c3e90416f7df3057966058961c351fe4"
   },
+  "neospectra/neospectra_avg.csv": {
+   "bytes": 28124743,
+   "derived_by_this_repository": false,
+   "sha256": "78a79cdaf7b29621510001c14405c1bc53189e65b48e75916e23246cec714aa5"
+  },
   "quebec_soil/Location_Details.csv": {
    "bytes": 18699,
    "derived_by_this_repository": false,

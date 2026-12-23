@@ -43,6 +43,15 @@ SOURCES: Dict[str, Dict[str, str]] = {
         "group_meaning": "spatial block (k-means on projected coordinates)",
         "task": "regression",
     },
+    "neospectra": {
+        "name": "NeoSpectra Handheld NIR Soil Spectral Library (Woodwell/KSSL)",
+        "url": ("https://zenodo.org/records/7600137/files/"
+                "Neospectra_WoodwellKSSL_avg_soil%2Bsite%2BNIR.csv?download=1"),
+        "doi": "10.5281/zenodo.7600137",
+        "license": "CC BY 4.0",
+        "group_meaning": "handheld NIR spectrometer unit (9 devices)",
+        "task": "regression",
+    },
     "sers_devices": {
         "name": "Multi-Instrument SERS Dataset",
         "url": "https://zenodo.org/records/23372983/files/SERS_D2DNet_Dataset.h5?download=1",
@@ -145,6 +154,8 @@ def load_gas_drift(root: str) -> GroupedDataset:
 # logarithmic quantity and must not be transformed again; particle-size
 # fractions are bounded percentages and are left untransformed.
 _NO_LOG_EXACT = ("ph", "clay", "silt", "sand", "cec", "soc_to_clay_ratio",
+                 # NeoSpectra/KSSL column names for the same quantities
+                 "clay_tot_psa", "silt_tot_psa", "sand_tot_psa",
                  "fine_silt", "medium_silt", "coarse_silt", "fine_sand",
                  "medium_sand", "coarse_sand", "very_fine_sand",
                  "very_coarse_sand", "clay_in_suspension")
@@ -277,6 +288,129 @@ def load_quebec_soil(root: str, target: str = "SOM", n_blocks: int = 8,
     )
 
 
+def load_neospectra(root: str, target: str = "eoc_tot_c",
+                    min_group_n: int = 60,
+                    assignment: str = "balanced") -> GroupedDataset:
+    """NeoSpectra handheld NIR soil library; groups = spectrometer units.
+
+    2106 soil samples from the USDA KSSL archive were scanned on nine
+    nominally identical low-cost handheld NIR spectrometers, so the deployment
+    boundary here is the instrument unit: a calibration built on some devices
+    and run on a device it has never seen. That is the situation a laboratory
+    faces when it buys another of the same model.
+
+    The library is not a partition: most samples were scanned on several
+    devices, so taking the rows as they come would put the same soil in the
+    training set and in the held-out group, which is exactly the leakage the
+    study is about. Each sample is therefore assigned to exactly ONE device
+    before anything else happens, so the groups share no sample. The
+    assignment is deterministic and needs no seed: samples are visited in
+    order of their identifier and each goes to whichever of the devices that
+    measured it currently holds the fewest, ties broken by device name. This
+    balances the groups without using the response, the spectra or a random
+    number, and it reproduces the realistic case in which each sample is
+    measured once, on one of the devices a laboratory owns.
+
+    Because that assignment is a decision and not a property of the data, a
+    second admissible assignment is available for a robustness check:
+    ``assignment="alternate"`` visits the samples in the reverse order and so
+    reaches a different, equally even partition of the same material, still
+    deterministic and still blind to the response and the spectra. Sending
+    each sample instead to the device holding the *most* was tried and
+    rejected: it piles the library onto two devices and leaves too few groups
+    to measure anything, so it tests nothing. If a conclusion depends on which
+    admissible assignment was taken, the robustness stage will show it.
+    """
+    if assignment not in ("balanced", "alternate"):
+        raise ValueError("assignment must be 'balanced' or 'alternate'")
+    import csv
+
+    path = os.path.join(root, "neospectra", "neospectra_avg.csv")
+    with open(path, newline="", encoding="utf-8-sig") as fh:
+        rows = list(csv.DictReader(fh))
+    if not rows:
+        raise RuntimeError(f"{path} is empty")
+
+    def _is_wavelength(k: str) -> bool:
+        try:
+            float(k)
+        except (TypeError, ValueError):
+            return False
+        return True
+
+    wl_keys = [k for k in rows[0] if k and _is_wavelength(k)]
+    # the file lists wavelengths from long to short; put them in rising order
+    order = np.argsort([float(k) for k in wl_keys])
+    wl_keys = [wl_keys[i] for i in order]
+    wl = np.array([float(k) for k in wl_keys])
+
+    # one device per soil sample, so that no sample appears in two groups
+    scanned: Dict[str, set] = {}
+    for r in rows:
+        sid = (r.get("kssl_id") or "").strip()
+        dev = (r.get("scanner_name") or "").strip()
+        if sid and dev:
+            scanned.setdefault(sid, set()).add(dev)
+    held = {d: 0 for d in sorted({d for v in scanned.values() for d in v})}
+    assigned: Dict[str, str] = {}
+    visit = sorted(scanned, key=lambda t: (len(t), t))
+    if assignment == "alternate":
+        visit = visit[::-1]
+    for sid in visit:
+        cands = sorted(scanned[sid])
+        if assignment == "alternate":
+            cands = cands[::-1]
+        dev = min(cands, key=lambda d: (held[d],))
+        assigned[sid] = dev
+        held[dev] += 1
+
+    Xs, ys, gs, sids = [], [], [], []
+    seen = set()
+    for r in rows:
+        sid = (r.get("kssl_id") or "").strip()
+        dev = (r.get("scanner_name") or "").strip()
+        if not sid or assigned.get(sid) != dev or sid in seen:
+            continue
+        tv = (r.get(target) or "").strip()
+        if not tv:
+            continue
+        try:
+            vals = [float(r[k]) for k in wl_keys]
+            tval = float(tv)
+        except (TypeError, ValueError):
+            continue
+        if not np.isfinite(vals).all() or not np.isfinite(tval):
+            continue
+        if _LOG_TARGET(target) and tval <= 0:
+            continue
+        seen.add(sid)
+        Xs.append(vals); ys.append(tval); gs.append(dev); sids.append(sid)
+
+    X = np.asarray(Xs, dtype=np.float64)
+    y = np.asarray(ys, dtype=np.float64)
+    groups = np.asarray(gs)
+    if _LOG_TARGET(target):
+        y = np.log10(y)
+
+    keep_groups = {g for g, c in zip(*np.unique(groups, return_counts=True))
+                   if c >= min_group_n}
+    keep = np.array([g in keep_groups for g in groups])
+    X, y, groups = X[keep], y[keep], groups[keep]
+    sids = list(np.asarray(sids)[keep])
+
+    return GroupedDataset(
+        key="neospectra", X=X, y=y, groups=groups, task="regression",
+        target_name=target, blocks=np.asarray(sids), feature_axis=wl,
+        group_meaning=SOURCES["neospectra"]["group_meaning"],
+        notes={"spectral_range_nm": f"{wl.min():.0f}-{wl.max():.0f}",
+               "target_transform": ("log10" if _LOG_TARGET(target)
+                                    else "none"),
+               "sample_to_device": ("each soil sample assigned to exactly one "
+                                    "device, balanced, deterministic"),
+               "min_group_n": str(min_group_n)},
+    )
+
+
 def load_sers_devices(root: str) -> GroupedDataset:
     """29,545 SERS spectra of 20 analyte classes on 5 Raman spectrometers."""
     import h5py
@@ -306,6 +440,7 @@ LOADERS = {
     "austrian_soil": load_austrian_soil,
     "quebec_soil": load_quebec_soil,
     "sers_devices": load_sers_devices,
+    "neospectra": load_neospectra,
 }
 
 

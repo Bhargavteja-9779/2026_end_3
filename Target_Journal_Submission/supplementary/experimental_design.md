@@ -38,7 +38,7 @@ including the ones whose result is null.
 
 | RQ | Status | Question | Experiment | Primary output |
 |---|---|---|---|---|
-| RQ1 | pre-specified | How large is deployment optimism when a realistic chemometric pipeline grid is selected by cross-validation and then deployed on a new measurement group? | **E1** Ground-truth protocol, all four benchmarks | `raw_results.csv`, Table 2, Fig. 2 |
+| RQ1 | pre-specified | How large is deployment optimism when a realistic chemometric pipeline grid is selected by cross-validation and then deployed on a new measurement group? | **E1** Ground-truth protocol, all five benchmarks | `raw_results.csv`, Table 2, Fig. 2 |
 | RQ2 | pre-specified | Does group-aware validation remove it, as the blocked-CV literature implies? | **E2** Random (block-aware) CV vs leave-one-group-out CV, paired on the same units | `decomposition.csv`, Table 2 |
 | RQ3 | pre-specified | Does deployment optimism decompose into selection bias, shift penalty and a non-zero **interaction**, and is the interaction positive — i.e. does selection prefer shift-fragile pipelines? | **E3** Three-term decomposition with an exact identity check | Table 2, Fig. 3 |
 | RQ4 | pre-specified, **family widened post-hoc** | Can any rule computable from the group-by-candidate loss matrix select pipelines that deploy better than the argmin? | **E4** Paired comparison of 13 rules + oracle | Table 3, Fig. 4 |
@@ -50,7 +50,10 @@ including the ones whose result is null.
 | RQ10 | **post-hoc** | How much of the gap between current practice and the best candidate in the grid is real, and how much is the oracle's own selection luck? | **E10** Split-half oracle: choose on one half of the held-out group, score on the other | `headroom.csv`, Fig. 8 |
 | RQ11 | **post-hoc** | How does the number of *validation groups* affect the result, holding the fitted models fixed? | **E11** Re-run selection on random subsets of the inner groups of the stored loss matrices | `group_count_sweep.csv`, Fig. 6 |
 
-RQ9–RQ11 re-use the stored loss matrices and refit nothing, so they add no degrees of
+| RQ12 | **post-hoc** | What size of effect would this study have detected, so that the null results can be read as bounds rather than as absences of evidence? | **E12** Minimum detectable effect at 80 % power by bootstrap under the study's own Wilcoxon tests, with the hypothetical improvement applied only where a rule changes the selection | `power_analysis.csv`, §4.5 |
+| RQ13 | **post-hoc** | Does the separation ratio *predict* the size of the selection term, so that it can be used as a diagnostic before a decision rather than as an explanation afterwards? | **E13** Rank correlation of ρ with the measured selection term across held-out groups, and of the design ρ with the argmin's relative regret across simulation configurations | `diagnostic.csv`, §4.6 |
+
+RQ9–RQ13 re-use the stored loss matrices and refit nothing, so they add no degrees of
 freedom to the model fitting; they are nonetheless post-hoc analyses of the same data
 and are labelled as such in the manuscript.
 
@@ -76,10 +79,12 @@ picks is known exactly, and no rule can be advantaged by the evaluation.
 **Unit of analysis:** one (prediction problem, held-out group) pair.
 
 - **Primary tier** — exactly one prediction problem per spectral library, so no sample
-  contributes to two units: gas-sensor class, SERS class, Austrian SOC, Québec SOM.
+  contributes to two units: gas-sensor class, SERS class, Austrian SOC, Québec SOM,
+  NeoSpectra SOC.
 - **Secondary tier** (pre-specified, because several conclusions are null and therefore
   depend on precision) — further soil properties measured on the *same* spectra:
-  Austrian pH and phosphorus, Québec clay and pH. Confidence intervals for the secondary
+  Austrian pH and phosphorus, Québec clay and pH, NeoSpectra pH and clay. Confidence
+  intervals for the secondary
   tier come from a bootstrap that resamples **whole spectral libraries**, so that spectra
   shared between problems are not mistaken for independent replication.
 
@@ -177,12 +182,25 @@ stated instead of a p-value.
 - Where blocks do straddle groups (Austrian sites revisited in several campaign years), a
   robustness variant forces every site into a single year, because straddling blocks
   would *understate* the shift.
+- **NeoSpectra needs an explicit construction, and it is declared here as a decision
+  rather than a given.** Most of the 2,106 soils in that library were scanned on several
+  of the nine handheld units, so using the published records as they stand would place
+  the same soil in a training group and in a held-out group — exactly the leakage this
+  protocol exists to prevent. Each sample is therefore assigned to **exactly one** unit
+  by a deterministic, balance-seeking rule that reads only the sample-by-unit incidence
+  (no target values, no spectra, no random seed), giving groups of 129–493 samples that
+  share no material. The assignment is a property of the loader and is enforced by a
+  unit test (`tests/test_group_disjointness.py`), not merely asserted. The discarded
+  duplicate scans are not used anywhere in the analysis.
 
 ## Compute budget (declared, applied identically to all methods)
 
-- Spectral binning: Austrian ×5, Québec ×5, SERS ×4, gas-sensor ×1 (no binning).
-- Sample cap: 1600 per library (Québec uses all 793), drawn at block level with group
-  proportions preserved.
+- Spectral binning: Austrian ×5, Québec ×5, SERS ×4, NeoSpectra ×2, gas-sensor ×1
+  (no binning).
+- Sample cap: 1600 for the Austrian and SERS libraries, drawn at block level with group
+  proportions preserved. Québec (793 samples) is below that cap. NeoSpectra is used
+  whole after the one-unit-per-sample assignment below, because after binning it carries
+  the fewest variables of the five libraries and so costs least per fit.
 - Seeds: master seed 20260101. The primary replication is the held-out groups; seed
   sensitivity is tested separately on two problems with seeds
   {20260101, 20260202, 20260303}.

@@ -1,12 +1,12 @@
 {
   "mode": "full",
-  "n_jobs": 3,
+  "n_jobs": 4,
   "python": "3.13.18",
   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
   "numpy": "2.5.3",
   "scipy": "1.18.1",
   "sklearn": "1.10.0",
-  "git_commit": "aca06aad1c5f68d67bc166ebf41684298d61112f",
+  "git_commit": "da37f29dca2dfc8286a365021fe0488c2e1e4b3b",
   "cpu_count": 4,
-  "timestamp_utc": "2026-12-23T08:56:43Z"
+  "timestamp_utc": "2026-12-23T14:42:11Z"
 }

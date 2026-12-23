@@ -88,6 +88,14 @@ def collect(results_dir: str) -> Dict[str, object]:
     if os.path.exists(meta_path):
         with open(meta_path) as fh:
             meta = json.load(fh)
+    # the number of independent libraries behind the primary tier, from the
+    # run's own metadata rather than a constant in the prose
+    libs = {m.get("library") for k, m in meta.items()
+            if m.get("tier") == "primary" and k in set(df["dataset"].unique())}
+    libs.discard(None)
+    if not libs:
+        libs = set(df["dataset"].unique())
+    V["n_libraries"] = len(libs)
     clf_libs = {"gas_drift", "sers_devices"}
     clf_keys = {k for k, m in meta.items() if m.get("library") in clf_libs}
     clf_keys |= {k for k in df["dataset"].unique() if k in clf_libs}
@@ -293,6 +301,69 @@ def collect(results_dir: str) -> Dict[str, object]:
                 str(k) for k, v in per.items() if float(v) == 0.0)
             V["seed_problems_varying"] = sorted(
                 str(k) for k, v in per.items() if float(v) > 0.0)
+
+    # ---- minimum detectable effect
+    p = os.path.join(results_dir, "power_analysis.csv")
+    if os.path.exists(p):
+        pw = pd.read_csv(p)
+        V["power"] = {}
+        for _, r in pw.iterrows():
+            V["power"][str(r["quantity"])] = {
+                "n": int(r["n_units"]),
+                "n_changed": (int(r["n_units_rule_changes"])
+                              if "n_units_rule_changes" in pw.columns
+                              and pd.notna(r["n_units_rule_changes"]) else None),
+                "observed": _fmt(r["observed_mean"], 4),
+                "mde": _fmt(r["mde_80pct"], 4),
+                "mde_pct": _fmt(r.get("mde_as_pct_of_scale"), 1),
+                "undetectable": bool(pd.isna(r["mde_80pct"])),
+            }
+        sel = V["power"].get(
+            "within-distribution selection bias (loss units)")
+        sh = V["power"].get("measurement-group shift (loss units)")
+        if sel and not sel["undetectable"]:
+            V["mde_select"] = sel["mde"]
+            V["mde_select_pct"] = sel["mde_pct"]
+            try:
+                shift_obs = float(
+                    V["mean_shift_all_candidates"]["mean_raw"])
+                V["shift_over_mde"] = _fmt(
+                    shift_obs / float(sel["mde"]), 1)
+            except (KeyError, TypeError, ValueError, ZeroDivisionError):
+                pass
+        if sh and not sh["undetectable"]:
+            V["mde_shift"] = sh["mde"]
+        V["power_undetectable_rules"] = sorted(
+            k.replace("advantage of ", "").replace(" over current practice", "")
+            for k, d in V["power"].items()
+            if k.startswith("advantage of") and d["undetectable"])
+        V["power_detectable_rules"] = sorted(
+            k.replace("advantage of ", "").replace(" over current practice", "")
+            for k, d in V["power"].items()
+            if k.startswith("advantage of") and not d["undetectable"])
+
+    # ---- the separation ratio as a diagnostic
+    p = os.path.join(results_dir, "diagnostic.csv")
+    if os.path.exists(p):
+        dg = pd.read_csv(p)
+        V["diag"] = {}
+        for _, r in dg.iterrows():
+            V["diag"][str(r["source"])] = {
+                "n": int(r["n"]), "rho": _fmt(r["spearman_rho"], 2),
+                "p": _p(float(r["p_value"])),
+                "ci": f"[{_fmt(r['ci95_lo'], 2)}, {_fmt(r['ci95_hi'], 2)}]",
+            }
+        if len(dg):
+            r0 = dg.iloc[0]
+            V["diag_sim_rho_min"] = _fmt(r0.get("sim_rho_min"), 2)
+            V["diag_sim_rho_max"] = _fmt(r0.get("sim_rho_max"), 2)
+            V["diag_sim_regret_at_max"] = _fmt(
+                r0.get("sim_relative_regret_at_max_rho"), 2)
+            V["diag_real_rho_min"] = _fmt(r0.get("real_rho_min"), 2)
+            V["diag_real_rho_max"] = _fmt(r0.get("real_rho_max"), 2)
+            frac = r0.get("fraction_of_real_units_above_sim_max")
+            V["diag_frac_above_pct"] = (f"{100 * float(frac):.0f}"
+                                        if pd.notna(frac) else "n/a")
 
     # ---- cost
     p = os.path.join(results_dir, "computational_cost.json")
