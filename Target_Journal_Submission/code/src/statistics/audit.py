@@ -49,6 +49,35 @@ def leakage_audit(ds: GroupedDataset, dup_tol: float = 1e-9,
     within = within[np.isfinite(within)]
     cross = cross[np.isfinite(cross)]
 
+    # The two pools above are not the same size. With G groups of roughly equal
+    # size, a sample's own group offers about n/G candidates while the rest of
+    # the data offers about n(G-1)/G, and the nearest of many draws is closer
+    # than the nearest of few. The raw comparison is therefore biased towards
+    # smaller across-group distances whatever the real separation, which can
+    # drive the ratio below one even when the groups differ systematically.
+    # The size-matched version draws, for each sample, an out-of-group pool of
+    # the same size as its own group, and is the figure the separation claim
+    # should rest on.
+    gs = g[sub]
+    matched = []
+    for gi in np.unique(gs):
+        inside = np.flatnonzero(gs == gi)
+        outside = np.flatnonzero(gs != gi)
+        pool = len(inside) - 1
+        if pool < 1 or len(outside) < 1:
+            continue
+        reps = []
+        for _ in range(5):
+            take = rng.choice(len(outside),
+                              size=min(pool, len(outside)), replace=False)
+            dsub = D[np.ix_(inside, outside[take])]
+            dmin = np.sqrt(np.clip(dsub.min(axis=1), 0, None))
+            dmin = dmin[np.isfinite(dmin)]
+            if dmin.size:
+                reps.append(float(np.median(dmin)))
+        if reps:
+            matched.append(float(np.mean(reps)))
+
     out = {
         "n_samples": int(n),
         "exact_duplicate_row_groups": dup_groups,
@@ -58,6 +87,13 @@ def leakage_audit(ds: GroupedDataset, dup_tol: float = 1e-9,
         "n_blocks": int(len(np.unique(b))),
         "median_nn_distance_within_group": float(np.median(within)) if within.size else None,
         "median_nn_distance_across_groups": float(np.median(cross)) if cross.size else None,
+        "median_nn_distance_across_groups_size_matched": (
+            float(np.median(matched)) if matched else None),
+        # stored rather than divided in the manuscript, so that every number
+        # the text prints has a machine-generated source
+        "nn_separation_ratio_size_matched": (
+            float(np.median(matched) / np.median(within))
+            if matched and within.size and np.median(within) > 0 else None),
     }
     if ds.task == "classification":
         cls = np.unique(ds.y)

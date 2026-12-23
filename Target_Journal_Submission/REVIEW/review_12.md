@@ -150,7 +150,7 @@ mechanisms" in one sentence. Small counts are now spelled throughout it.
 
 | Check | Result |
 |---|---|
-| `pytest tests -q` | 103 passed |
+| `pytest tests -q` | 107 passed |
 | `audit_claims.py` | every number traces to a result file or a declared design constant |
 | `audit_consistency.py` | 52 cross-references resolve; every exhibit accounted for |
 | Title-claim guard | holds on raw and relative scales, leaving out any one problem, and on both aggregation tiers |
@@ -159,6 +159,49 @@ mechanisms" in one sentence. Small counts are now spelled throughout it.
 | Rendered-text diff after the asterisk fix | two characters, both restored asterisks |
 | Rendered-text diff after the underscore fix | subscripts restored in 9 paragraphs of Sections 2.2-2.4; no intended emphasis lost |
 | Symbol-form check, all three documents | no symbol appears in two forms |
+
+## F10 — A claim about the data was contradicted by the numbers beside it (serious)
+
+Section 3.1 described each library with the same sentence pattern, ending
+"confirming that the grouping separates the data rather than partitioning it
+arbitrarily". For the NeoSpectra library the figures quoted immediately before
+that clause were 1.02 within a group and **0.68** across groups. The across-group
+distance was the smaller of the two, so the numbers said the opposite of the
+sentence that cited them. Four libraries supported the claim and the fifth
+refuted it, and the template asserted it for all five alike.
+
+The cause was diagnosed and then measured rather than assumed. A sample's own
+group offers about n/G candidates for its nearest neighbour while the rest of the
+data offers about n(G-1)/G, and the nearest of many draws is closer than the
+nearest of few, so the raw comparison understates across-group distance whatever
+the true separation. Drawing the out-of-group pool at the size of the sample's
+own group, averaged over five draws, raises every library's ratio:
+
+| Library | raw ratio | size-matched ratio |
+|---|---|---|
+| Gas-sensor array | 3.41 | 4.61 |
+| Multi-instrument SERS | 2.36 | 2.69 |
+| Austrian NIR | 1.21 | 1.71 |
+| Québec VNIR | 1.15 | 1.90 |
+| NeoSpectra handheld | **0.67** | **1.21** |
+
+**Fixed** in three places. The leakage audit now computes the size-matched
+distance and the ratio, and stores both, so the manuscript divides nothing. The
+sentence is generated conditionally on the measured ratio: a clear separation is
+claimed, a marginal one is described as marginal, and a ratio below one is
+reported as giving no evidence of separation. One paragraph explains the
+correction once, states that on NeoSpectra it changes the reading qualitatively,
+and draws the honest conclusion - that library's nine units measured overlapping
+soil populations and are distinguished by instrument response rather than by
+sample composition, which makes it the least favourable of the five for a shift
+effect to appear in and is why it is retained. `tests/test_separation_claim.py`
+asserts that the wording agrees with the stored ratio for every shipped library,
+so the claim cannot be reinstated where the numbers deny it.
+
+The episode is worth recording for what it says about the other checks: the
+number was correct, its source was traceable, the cross-references resolved and
+the claim was still false. Only reading the sentence against its own figures
+caught it.
 
 ## Two suspicions that were checked and dismissed
 

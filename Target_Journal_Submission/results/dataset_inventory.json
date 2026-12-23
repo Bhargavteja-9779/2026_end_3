@@ -52,6 +52,8 @@
       "n_blocks": 1601,
       "median_nn_distance_within_group": 0.7296526480238728,
       "median_nn_distance_across_groups": 2.4866286097355284,
+      "median_nn_distance_across_groups_size_matched": 3.365360189047224,
+      "nn_separation_ratio_size_matched": 4.6122770857635755,
       "label_shift_max_abs_dev_from_pooled": 0.35847467221710055,
       "groups_missing_at_least_one_class": 3
     }
@@ -120,6 +122,8 @@
       "n_blocks": 1600,
       "median_nn_distance_within_group": 3.2250287933938475,
       "median_nn_distance_across_groups": 7.609193881576298,
+      "median_nn_distance_across_groups_size_matched": 8.67887378380775,
+      "nn_separation_ratio_size_matched": 2.691099627260868,
       "label_shift_max_abs_dev_from_pooled": 0.15474564734236074,
       "groups_missing_at_least_one_class": 0
     }
@@ -174,6 +178,8 @@
       "n_blocks": 830,
       "median_nn_distance_within_group": 1.5611191149513084,
       "median_nn_distance_across_groups": 1.8912854203186475,
+      "median_nn_distance_across_groups_size_matched": 2.675237221394446,
+      "nn_separation_ratio_size_matched": 1.7136663024447607,
       "target_group_mean_range": [
         0.12068156771434001,
         0.4809129998432095
@@ -232,6 +238,8 @@
       "n_blocks": 272,
       "median_nn_distance_within_group": 2.896879935418151,
       "median_nn_distance_across_groups": 3.334682398943184,
+      "median_nn_distance_across_groups_size_matched": 5.503733948956681,
+      "nn_separation_ratio_size_matched": 1.8998833474823464,
       "target_group_mean_range": [
         1.420817621413764,
         1.7812296875664075
@@ -292,6 +300,8 @@
       "n_blocks": 2104,
       "median_nn_distance_within_group": 1.0206107014323347,
       "median_nn_distance_across_groups": 0.6827591749172812,
+      "median_nn_distance_across_groups_size_matched": 1.2384429095805025,
+      "nn_separation_ratio_size_matched": 1.2134332001834391,
       "target_group_mean_range": [
         -0.23310543603212475,
         0.17451624483767073

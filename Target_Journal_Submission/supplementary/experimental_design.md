@@ -209,3 +209,41 @@ These caps bound compute only; they are applied before any rule is run and are
 identical for every candidate and every rule, so they cannot favour any method. They
 also mean the absolute losses reported are not the best attainable on these datasets and
 must not be read as benchmark results for the underlying analytical problems.
+
+## Nearest-neighbour separation: the size-matched statistic
+
+The leakage audit reports, for each library, the median distance from a sample
+to its nearest neighbour inside its own measurement group and to its nearest
+neighbour in any other group. The raw comparison is biased. A sample's own group
+offers about n/G candidates while the rest of the data offers about n(G-1)/G,
+and the nearest of many draws is closer than the nearest of few, so the
+across-group figure is pulled down whatever the true separation.
+
+The audit therefore also draws, for each sample, an out-of-group pool of the
+same size as its own group, takes the nearest neighbour in that pool, and
+averages over five draws. The separation statement in Section 3.1 rests on the
+size-matched ratio, and both figures are printed so the correction is visible.
+
+Measured effect of the correction (raw ratio, then size-matched):
+
+| Library | within | across (raw) | raw ratio | across (matched) | matched ratio |
+|---|---|---|---|---|---|
+| Gas-sensor array | 0.73 | 2.49 | 3.41 | 3.37 | 4.61 |
+| Multi-instrument SERS | 3.23 | 7.61 | 2.36 | 8.68 | 2.69 |
+| Austrian NIR | 1.56 | 1.89 | 1.21 | 2.68 | 1.71 |
+| Québec VNIR | 2.90 | 3.33 | 1.15 | 5.50 | 1.90 |
+| NeoSpectra handheld | 1.02 | 0.68 | 0.67 | 1.24 | 1.21 |
+
+The correction changes the reading of one library qualitatively. On NeoSpectra
+the raw ratio of 0.67 would say that the nine instrument units are closer to each
+other than to their own interiors, which cannot support a separation claim; the
+size-matched ratio of 1.21 says instead that the units measured overlapping soil
+populations and are distinguished by instrument response rather than by sample
+composition. That is the least favourable of the five libraries for a shift
+effect to appear in, and it is retained for exactly that reason.
+
+The figures above are produced by `src/statistics/audit.py` and stored in
+`results/dataset_inventory.json`; the ratio is stored rather than divided in the
+manuscript, so that every number the text prints has a machine-generated source.
+A test asserts that the wording in Section 3.1 agrees with the stored ratio for
+every library, so no future change can reinstate a claim the numbers deny.

@@ -938,13 +938,7 @@ def data_text(V):
             f"**{nm}.**{cite} {s['n_samples']} samples, {s['n_features']} "
             f"variables, {s['n_groups']} deployment groups defined by "
             f"{s['group_meaning']}; licence {s['source']['license']}; "
-            f"DOI {s['source']['doi']}. Median nearest-neighbour distance in "
-            "standardised variable space is "
-            f"{la.get('median_nn_distance_within_group', float('nan')):.2f} "
-            "within a group and "
-            f"{la.get('median_nn_distance_across_groups', float('nan')):.2f} "
-            "across groups, confirming that the grouping separates the data "
-            "rather than partitioning it arbitrarily." + extra)
+            f"DOI {s['source']['doi']}. " + _separation_sentence(la) + extra)
     lines.append(
         "Each library supports more than one prediction problem. The primary "
         "analysis uses exactly one problem per library - soil organic carbon "
@@ -989,6 +983,24 @@ def data_text(V):
         "one site crossing the group boundary would *understate* the shift, "
         "Section 4.12 repeats the analysis with every site forced into a "
         "single year.")
+    lines.append(
+        "One detail of the nearest-neighbour figures quoted above needs "
+        "stating, because it changes what they mean. A sample's own group "
+        "offers roughly n/G candidates for its nearest neighbour while the "
+        "rest of the data offers roughly n(G-1)/G, and the nearest of many "
+        "draws is closer than the nearest of few, so the raw comparison "
+        "understates across-group distance whatever the true separation. "
+        "Each figure is therefore also reported with the out-of-group pool "
+        "drawn at the size of the sample's own group, and it is the "
+        "size-matched ratio that the separation statement rests on. The "
+        "correction is not cosmetic: on the NeoSpectra library the raw ratio "
+        "is below one, which would suggest the units are less separated than "
+        "their own interiors, while the size-matched ratio is slightly above "
+        "one. The honest reading of that library is that its nine units "
+        "measured overlapping soil populations, so the groups are "
+        "distinguished by instrument response and not by sample composition. "
+        "That makes it the least favourable of the five for a shift effect to "
+        "appear in, which is why it is retained.")
     return lines
 
 
@@ -1466,6 +1478,47 @@ def results_e4(V):
             "count alone would suggest, which is the correct accounting.")
     return out
 
+
+def _separation_sentence(la):
+    """State what the nearest-neighbour distances actually show.
+
+    The raw within/across comparison is biased: a sample's own group offers
+    about n/G candidates for its nearest neighbour while the rest of the data
+    offers about n(G-1)/G, and the nearest of many draws is closer than the
+    nearest of few. On one library that bias is large enough to put the raw
+    ratio below one, so a sentence that asserts separation from the raw
+    numbers would contradict the numbers it quotes. The claim is therefore
+    made on the size-matched figure, both are reported, and the wording
+    follows the measurement rather than preceding it.
+    """
+    w = la.get("median_nn_distance_within_group")
+    a = la.get("median_nn_distance_across_groups")
+    m = la.get("median_nn_distance_across_groups_size_matched")
+    if w is None or a is None:
+        return ""
+    txt = ("Median nearest-neighbour distance in standardised variable space "
+           f"is {w:.2f} within a group and {a:.2f} across groups")
+    if m is None or not w:
+        return txt + "."
+    txt += (f", or {m:.2f} across groups when the out-of-group pool is drawn "
+            "at the size of the sample's own group")
+    r = la.get("nn_separation_ratio_size_matched")
+    if r is None:
+        return txt + "."
+    if r >= 1.3:
+        txt += (f". The size-matched ratio of {r:.2f} shows that the grouping "
+                "separates the data rather than partitioning it arbitrarily.")
+    elif r >= 1.0:
+        txt += (f". The size-matched ratio is {r:.2f}: the units hold "
+                "overlapping sample populations, so the grouping barely "
+                "separates the data in variable space at all, and what "
+                "distinguishes the groups is the instrument response rather "
+                "than which samples were measured.")
+    else:
+        txt += (f". The size-matched ratio is {r:.2f}, below one, so on this "
+                "library the nearest-neighbour geometry gives no evidence of "
+                "separation between groups.")
+    return txt
 
 def results_analyst_terms(V):
     """The headline gap restated in each target's own unit.
