@@ -306,8 +306,14 @@ def main():
         rows = []
         for _, r in pw.iterrows():
             nch = r.get("n_units_rule_changes")
+            # the quantity column carries internal rule keys for the rule
+            # comparisons; readers should see the rule's name
+            q = str(r["quantity"])
+            if q.startswith("advantage of ") and " over " in q:
+                key = q[len("advantage of "):q.index(" over ")]
+                q = q.replace(key, _name(key), 1)
             rows.append([
-                str(r["quantity"]),
+                q,
                 str(int(r["n_units"])),
                 ("-" if pd.isna(nch) else str(int(nch))),
                 f"{float(r['observed_mean']):+.4f}",

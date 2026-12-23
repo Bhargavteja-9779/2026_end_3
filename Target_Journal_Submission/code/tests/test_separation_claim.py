@@ -68,3 +68,42 @@ def test_every_shipped_library_claim_matches_its_own_numbers():
             f"{key}: ratio {r:.2f} but separation claimed={claims}")
         if r < 1.0:
             assert "no evidence of" in txt, key
+
+
+def test_no_internal_keys_reach_the_documents():
+    """Rule and variant keys are code identifiers, not prose for a reader.
+
+    Internal keys have leaked into the shipped documents twice: variant keys
+    into the robustness table, and rule keys into the minimum-detectable-effect
+    table, both through columns built straight from a results file. This test
+    reads the built documents if they are present and fails on any key.
+    """
+    import json
+    import docx
+
+    here = os.path.dirname(__file__)
+    root = os.path.join(here, "..", "..")
+    meta_path = os.path.join(root, "results", "problem_meta.json")
+    if not os.path.exists(meta_path):
+        return
+    with open(meta_path) as fh:
+        keys = set(json.load(fh))
+    keys |= {"cv_argmin", "geb_select", "geb_noshrink", "geb_homoscedastic",
+             "geb_naive_keff", "one_se", "sd_penalty", "worst_group",
+             "rank_mean", "median_group", "bbc_group", "bbc_sample",
+             "tt_correct", "nested_logo", "neural_grid", "small_grid",
+             "alt_assignment", "no_binning", "nested_blocks", "zone_groups"}
+    targets = [
+        os.path.join(root, "manuscript", "manuscript.docx"),
+        os.path.join(root, "supplementary", "supplementary_material.docx"),
+        os.path.join(root, "manuscript", "cover_letter.docx"),
+    ]
+    for path in targets:
+        if not os.path.exists(path):
+            continue
+        doc = docx.Document(path)
+        text = "\n".join(p.text for p in doc.paragraphs)
+        for tb in doc.tables:
+            text += "\n" + " ".join(c.text for r in tb.rows for c in r.cells)
+        found = sorted(k for k in keys if k in text)
+        assert not found, f"{os.path.basename(path)} contains {found}"
