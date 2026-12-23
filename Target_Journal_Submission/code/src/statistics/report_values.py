@@ -305,6 +305,39 @@ def collect(results_dir: str) -> Dict[str, object]:
             V["seed_problems_varying"] = sorted(
                 str(k) for k, v in per.items() if float(v) > 0.0)
 
+    # ---- the group-count sweep, summarised within problems
+    # A mean over the sweep's rows is not comparable: the problems reach
+    # different maximum group counts (all eleven support G = 3, only the
+    # ten-batch gas-sensor array supports G = 9) and sit on different scales,
+    # so a pooled difference between two group counts is mostly a change of
+    # which problems are averaged.
+    p = os.path.join(results_dir, "group_count_summary.csv")
+    if os.path.exists(p):
+        gcs = pd.read_csv(p)
+        med = gcs[gcs["dataset"] == "median"]
+        if len(med):
+            m = med.iloc[0]
+            V["gcs"] = {
+                "n_problems": int(m["n_group_counts"]),
+                "g_min": int(m["G_min"]), "g_max": int(m["G_max"]),
+                "loss_min": _fmt(m["loss_pct_at_G_min"], 1),
+                "loss_max": _fmt(m["loss_pct_at_G_max"], 1),
+                "opt_min": _fmt(m["optimism_pct_at_G_min"], 1),
+                "opt_max": _fmt(m["optimism_pct_at_G_max"], 1),
+                "inst_min": _fmt(m["instability_at_G_min"], 2),
+                "inst_max": _fmt(m["instability_at_G_max"], 2),
+                "geb_min": _fmt(m["geb_loss_pct_at_G_min"], 1),
+                "geb_max": _fmt(m["geb_loss_pct_at_G_max"], 1),
+            }
+        per = gcs[gcs["dataset"] != "median"]
+        if len(per):
+            V["gcs_n_problems_total"] = int(len(per))
+            V["gcs_opt_fell"] = int(
+                (per["optimism_pct_at_G_max"]
+                 < per["optimism_pct_at_G_min"]).sum())
+            V["gcs_loss_within_5pct"] = int(
+                ((per["loss_pct_at_G_min"] - 100.0).abs() <= 5.0).sum())
+
     # ---- the same result in terms an analyst judges
     # A relative optimism in RMSE is hard to feel, so the reported and the
     # deployed figure are also given in the target's own unit. Whether a soil

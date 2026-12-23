@@ -252,6 +252,53 @@ document spells small counts, and "spectral" for a set that includes a
 gas-sensor array. Now "across five instrument libraries", matching the figure 1
 caption.
 
+## F14 — A 60-fold change was attributed to group count when it was a change of population (serious)
+
+Section 4.8 asked how many validation groups are enough and answered: "With the
+smallest number of groups the method permits (G = 3) the cross-validated minimum
+deployed a pipeline with mean loss 13.3040 ... at G = 9 the same rule gave
+0.2109". A sixty-fold fall, presented as the effect of having more groups.
+
+It is not. The prediction problems do not reach the same group counts. All eleven
+support G = 3; only the ten-batch gas-sensor array supports G = 9. The G = 9
+figure is therefore that one classification problem, whose loss is about 0.21,
+while the G = 3 figure averages eleven problems including a clay content in g/kg
+whose loss is of order 100. The sweep's own rows confirm it: 9,504 rows at
+G = 3 across eleven problems, 60 rows at G = 9 across one. The change is almost
+entirely a change of which problems are averaged, compounded by the same
+mixed-units problem as F12.
+
+The section's own caveat said the analysis "is read as a within-problem trend
+rather than as additional replication" — which the pooled headline contradicted.
+
+**Fixed** by computing the trend the caveat describes. A new post-hoc analysis
+summarises the sweep within each problem, between the smallest and the largest
+group count that problem itself supports, with loss and optimism as percentages
+of that problem's own loss under current practice. The honest result is clearer
+than the pooled one and supports the paper's claim rather than confusing it:
+
+- deployment loss is flat — median 99.9 % against 100.0 %, within five per cent
+  of the reference on 6 of 11 problems;
+- optimism falls from 14.1 % to 7.1 %, and falls on 9 of 11 problems;
+- the instability rank moves from 0.48 to 0.43, and the empirical-Bayes rule
+  tracks the argmin at both ends.
+
+The manuscript now explains, before quoting any figure, why a pooled mean cannot
+answer the question. The per-problem figures are Table S5 in the supplement, and
+the pooled Table S4 carries a caveat saying it should be read down within one
+rule and not across group counts.
+
+## F15 — Pooled magnitudes in mixed units elsewhere (moderate)
+
+The same flaw, less severely, in two other places. Section 4.9 quoted mean
+interval widths in loss units pooled across problems; since every rule is
+averaged over the same groups the comparison between rules is sound, but the
+absolute values are not interpretable, and the text now says so (coverage, being
+a proportion, needs no such caveat). Section 4.10 led with pooled absolute losses
+of 8.7503, 8.0233 and 11.5937 for the split-half oracle, the naive oracle and
+current practice; it now leads with the scale-free fractions, which were already
+computed, and gives the pooled means afterwards marked as mixed units.
+
 ## Two suspicions that were checked and dismissed
 
 Reading flagged two further cross-references as probably stale: "Section 4.7

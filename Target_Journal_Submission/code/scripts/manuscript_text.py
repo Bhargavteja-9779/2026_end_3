@@ -1679,7 +1679,7 @@ def results_power(V):
             f"applied only where a rule changes the selection. For the "
             f"{_word(len(det)).lower()} rules that change the selection often "
             "enough for any effect to be detectable, the whole table is in the "
-            "supplementary material (Table S7). The bounds range from "
+            "supplementary material (Table S8). The bounds range from "
             f"{dt['mde']} loss units ({dt['mde_pct']} % of the loss scale) for "
             f"the {_name(tight)}, the tightest, to {d['mde']} "
             f"({d['mde_pct']} %) for the {_name(worst)}, the loosest; a rule "
@@ -1752,7 +1752,7 @@ def results_diagnostic(V):
             "In the simulation, where the ratio is a design variable rather "
             "than an estimate, the relation is stronger and in the same "
             f"direction: {sim['rho']} ({sim['ci']}, p {sim['p']}, n = "
-            f"{sim['n']} configurations; Table S8), with regret expressed "
+            f"{sim['n']} configurations; Table S9), with regret expressed "
             "relative to "
             "the spread of true candidate quality so that configurations on "
             "different loss scales are comparable.")
@@ -1890,29 +1890,41 @@ def results_groups(V):
         "isolated from the quite different effect of having less training "
         "data, at no computational cost and without any simulation.",
     ]
-    if cv:
-        ks = sorted(cv)
+    g = V.get("gcs")
+    if g:
         out.append(
-            "With the smallest number of groups the method permits "
-            f"(G = {ks[0]}) the cross-validated minimum deployed a pipeline "
-            f"with mean loss {cv[ks[0]]['loss']} and reported it with optimism "
-            f"{cv[ks[0]]['opt']}; at G = {ks[-1]} the same rule gave "
-            f"{cv[ks[-1]]['loss']} and {cv[ks[-1]]['opt']}. The instability "
-            f"rank of its selection moved from {cv[ks[0]]['srank']} to "
-            f"{cv[ks[-1]]['srank']}.")
-    if geb and cv:
-        ks = sorted(set(cv) & set(geb))
-        diffs = [(k, geb[k]["loss_raw"] - cv[k]["loss_raw"]) for k in ks]
-        if diffs:
-            worst = max(diffs, key=lambda t: abs(t[1]))[0]
-            out.append(
-                "The empirical-Bayes rule tracks the argmin closely at every "
-                "group count; the largest gap between them occurred at "
-                f"G = {worst}, where their mean deployment losses were "
-                f"{geb[worst]['loss']} and {cv[worst]['loss']}. Reducing the "
-                "number of validation groups therefore degrades the honesty of "
-                "the reported number rather than the quality of the choice, "
-                "which is consistent with the decomposition in Section 4.2.")
+            "A mean taken over the sweep's rows would not answer the question, "
+            "and it is worth saying why before the figures. The problems do not "
+            "reach the same group counts - all "
+            f"{_word(V.get('gcs_n_problems_total', 11)).lower()} "
+            f"support G = {g['g_min']}, while only the ten-batch gas-sensor "
+            f"array supports G = {g['g_max']} - so a pooled figure at the top of "
+            "the range is one problem and a pooled figure at the bottom is all "
+            "of them, and a difference between the two is mostly a change of "
+            "which problems are averaged. The problems are also on different "
+            "scales. The sweep is therefore summarised within each problem, "
+            "between the smallest and the largest group count that problem "
+            "itself supports, with loss and optimism expressed as a percentage "
+            "of that problem's own loss under current practice.")
+        out.append(
+            "On that accounting the deployment loss of the pipeline chosen is "
+            f"flat: the median across problems is {g['loss_min']} % of the "
+            f"reference at the fewest groups against {g['loss_max']} % at the "
+            f"most, and it is within five per cent of the reference on "
+            f"{V.get('gcs_loss_within_5pct', 0)} of "
+            f"{V.get('gcs_n_problems_total', 11)} problems. The optimism of the "
+            f"reported figure, by contrast, falls from {g['opt_min']} % to "
+            f"{g['opt_max']} % of the same reference, and it falls on "
+            f"{V.get('gcs_opt_fell', 0)} of {V.get('gcs_n_problems_total', 11)} "
+            f"problems. The instability rank of the selected candidate moved "
+            f"from {g['inst_min']} to {g['inst_max']}, and the empirical-Bayes "
+            f"rule tracked the argmin throughout ({g['geb_min']} % against "
+            f"{g['geb_max']} % at the two ends). Having fewer validation groups "
+            "therefore degrades the honesty of the reported number rather than "
+            "the quality of the choice, which is what the decomposition of "
+            "Section 4.2 implies: the part of the optimism that group count "
+            "governs is the part that is reported, not the part that is "
+            "deployed.")
     out.append(
         "Two caveats attach to this analysis. The models behind S were trained "
         "on all inner groups but one, so subsetting the rows changes only how "
@@ -1920,7 +1932,8 @@ def results_groups(V):
         "also have less training data. And the subsets drawn from one held-out "
         "group's matrix are not independent of one another, so this is read as "
         "a within-problem trend rather than as additional replication. The "
-        "figures behind this analysis are tabulated in Table S4.")
+        "figures behind this analysis are tabulated in Tables S4 and S5, the "
+        "second of which is the within-problem summary quoted above.")
     return out
 
 
@@ -1935,6 +1948,12 @@ def results_e5(V):
                 "At the nominal 90 % level the empirical coverage was: "
                 + "; ".join(f"{_name(r)} {d['cov']} {d['ci']} (mean width "
                             f"{d['width']})" for r, d in at90.items()) + ".")
+        out.append(
+            "The widths quoted above are pooled over deployment groups drawn "
+            "from problems whose losses are on different scales, so they are "
+            "to be read as a comparison between rules - every rule is "
+            "averaged over the same groups - and not as absolute magnitudes. "
+            "Coverage, being a proportion, carries no such caveat.")
         out.append(
             "Because a single nominal level can flatter or punish an interval "
             "by accident, coverage was recomputed at four nominal levels from "
@@ -1971,15 +1990,18 @@ def results_headroom(V):
 
         "Splitting the held-out group removes it. Choosing the best candidate "
         "on one half of the held-out group and scoring it on the other half "
-        f"gives an attainable loss of {hr['loss_oracle_split_half']} loss "
-        f"units, against {hr['loss_oracle_full']} for the naive oracle and "
-        f"{hr['loss_cv_argmin']} for current practice (n = {hr['n']} "
-        f"deployment groups). The apparent headroom of {hr['headroom_naive']} "
-        f"loss units ({hr['pct_naive']} % of the loss current practice "
-        f"achieves) is therefore really {hr['headroom_attainable']} "
-        f"{hr['attainable_ci']}, or {hr['pct_attainable']} %; the remaining "
-        f"{hr['oracle_selection_luck']} loss units, about {hr['pct_luck']} % "
-        "of current practice's loss, is the oracle's own selection luck.",
+        f"gives an attainable loss over n = {hr['n']} deployment groups that "
+        "is best stated as a fraction of what current practice achieves, "
+        "because this analysis runs over every prediction problem and those "
+        "problems are on different scales. The apparent headroom is "
+        f"{hr['pct_naive']} % of current practice's loss; the attainable part "
+        f"of it is {hr['pct_attainable']} % ({hr['headroom_attainable']} loss "
+        f"units {hr['attainable_ci']} in the pooled mixed units), and the "
+        f"remaining {hr['pct_luck']} % is the oracle's own selection luck. The "
+        "three pooled means behind those fractions, in mixed units, are "
+        f"{hr['loss_oracle_split_half']} for the split-half oracle, "
+        f"{hr['loss_oracle_full']} for the naive oracle and "
+        f"{hr['loss_cv_argmin']} for current practice.",
 
         "This bears directly on how such studies are reported. Statements of "
         "the form \u2018the best available model would have achieved X\u2019, "
@@ -2059,7 +2081,7 @@ def results_robust(V):
     }
     out = [f"{len(rb)} analyses test whether the conclusions depend on "
            "contestable design choices: " + "; ".join(
-               labels.get(v, v) for v in rb) + ". Table S5 gives the full "
+               labels.get(v, v) for v in rb) + ". Table S6 gives the full "
            "figures for each."]
     gains = [(v, rec.get("mean_gain")) for v, rec in rb.items()]
     num = [(v, float(g)) for v, g in gains

@@ -925,3 +925,66 @@ def main():
 if __name__ == "__main__":
     raise SystemExit(main())
 
+
+
+def group_count_summary(results_dir: str) -> pd.DataFrame:
+    """Summarise the group-count sweep without pooling incommensurable units.
+
+    The sweep itself is honest, but a mean taken over its rows is not. Two
+    things make a pooled mean misleading. First, the problems do not reach the
+    same group counts: every problem supports G = 3, while only the ten-batch
+    gas-sensor array supports G = 9, so a pooled figure at G = 9 is one
+    problem and a pooled figure at G = 3 is eleven. A difference between the
+    two is then mostly a change of which problems are averaged. Second, the
+    problems are on different scales - a clay content modelled in g/kg has a
+    loss of order 100 while every other problem's is of order 0.1 - so even at
+    one group count the mean is close to a clay statistic.
+
+    This summary therefore works within each problem. For every problem it
+    takes the smallest and the largest group count that problem supports, and
+    expresses the deployment loss and the optimism at each as a percentage of
+    that problem's own loss under current practice at its largest group count.
+    The per-problem rows are what the manuscript reports; the median across
+    problems is given as a row with dataset "median", computed only over
+    problems that span at least three group counts.
+    """
+    path = os.path.join(results_dir, "group_count_sweep.csv")
+    df = pd.read_csv(path)
+    ref_rule = "cv_argmin"
+    rows = []
+    for ds, sub in df.groupby("dataset"):
+        gs = sorted(sub["G_sub"].unique())
+        if len(gs) < 2:
+            continue
+        lo, hi = gs[0], gs[-1]
+        at_hi = sub[(sub["G_sub"] == hi) & (sub["rule"] == ref_rule)]
+        scale = float(at_hi["true_new_group_loss"].mean())
+        if not np.isfinite(scale) or scale <= 0:
+            continue
+        rec = {"dataset": ds, "n_group_counts": len(gs),
+               "G_min": int(lo), "G_max": int(hi), "loss_scale_at_G_max": scale}
+        for tag, g in (("min", lo), ("max", hi)):
+            a = sub[(sub["G_sub"] == g) & (sub["rule"] == ref_rule)]
+            rec[f"loss_pct_at_G_{tag}"] = 100.0 * float(
+                a["true_new_group_loss"].mean()) / scale
+            rec[f"optimism_pct_at_G_{tag}"] = 100.0 * float(
+                a["optimism"].mean()) / scale
+            rec[f"instability_at_G_{tag}"] = float(
+                a["sigma_rank_selected"].mean())
+            b = sub[(sub["G_sub"] == g) & (sub["rule"] == "geb_select")]
+            rec[f"geb_loss_pct_at_G_{tag}"] = (
+                100.0 * float(b["true_new_group_loss"].mean()) / scale
+                if len(b) else float("nan"))
+        rows.append(rec)
+    out = pd.DataFrame(rows).sort_values("dataset")
+    spanning = out[out["n_group_counts"] >= 3]
+    if len(spanning):
+        med = {"dataset": "median", "n_group_counts": len(spanning),
+               "G_min": int(spanning["G_min"].min()),
+               "G_max": int(spanning["G_max"].max()),
+               "loss_scale_at_G_max": float("nan")}
+        for c in out.columns:
+            if c.endswith(("_at_G_min", "_at_G_max")):
+                med[c] = float(spanning[c].median())
+        out = pd.concat([out, pd.DataFrame([med])], ignore_index=True)
+    return out

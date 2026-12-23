@@ -388,6 +388,8 @@ def stage_posthoc(args, out):
     for name, fn, csv in (
             ("alpha", ph.alpha_sweep, "alpha_sweep.csv"),
             ("groups", ph.group_count_sweep, "group_count_sweep.csv"),
+            ("groupsum", ph.group_count_summary,
+             "group_count_summary.csv"),
             ("instability", ph.instability_table, "instability_rank.csv"),
             ("headroom", ph.headroom, "headroom.csv"),
             ("separation", ph.separation, "separation.csv"),

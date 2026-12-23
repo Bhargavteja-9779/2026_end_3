@@ -193,14 +193,52 @@ def main():
                   "the fitted models, and therefore the measured held-out "
                   "losses, held fixed. Subsets drawn from one held-out group's "
                   "matrix are not independent of one another, so this is a "
-                  "within-problem trend rather than additional replication.",
+                  "within-problem trend rather than additional replication. "
+                  "The rows pool prediction problems that reach different "
+                  "maximum group counts and that sit on different loss "
+                  "scales, so a column should be read down within one rule "
+                  "and not compared between group counts; the next table "
+                  "gives the within-problem version on which the manuscript's "
+                  "statements rest.",
                   None, font=8, label="Table S4")
     else:
         para(doc, "The group-count sweep was not available in this run.",
              spacing=1.5)
 
     # ---------------------------------------------------------------- S5
-    h(doc, "S5. Robustness variants", 2)
+    h(doc, "S5. Number of validation groups, within each problem", 2)
+    ps = os.path.join(a.results, "group_count_summary.csv")
+    if os.path.exists(ps):
+        gc = pd.read_csv(ps)
+        rows = []
+        for _, r in gc.iterrows():
+            nm = ("Median over problems spanning three or more counts"
+                  if r["dataset"] == "median" else _pname(r["dataset"]))
+            rows.append([nm, f"{int(r['G_min'])}-{int(r['G_max'])}",
+                         f"{r['loss_pct_at_G_min']:.1f}",
+                         f"{r['loss_pct_at_G_max']:.1f}",
+                         f"{r['optimism_pct_at_G_min']:+.1f}",
+                         f"{r['optimism_pct_at_G_max']:+.1f}",
+                         f"{r['instability_at_G_min']:.2f}",
+                         f"{r['instability_at_G_max']:.2f}"])
+        add_table(doc, rows,
+                  ["Problem", "G range", "Loss % at fewest",
+                   "Loss % at most", "Optimism % at fewest",
+                   "Optimism % at most", "Instability at fewest",
+                   "Instability at most"],
+                  "The group-count sweep summarised within each prediction "
+                  "problem, between the smallest and the largest number of "
+                  "validation groups that problem itself supports. Loss and "
+                  "optimism are percentages of that problem's own deployment "
+                  "loss under current practice at its largest group count, so "
+                  "the rows are comparable although the underlying losses are "
+                  "not. Only the ten-batch gas-sensor array reaches nine "
+                  "groups, which is why a figure pooled across problems at "
+                  "that end of the range would describe one problem.",
+                  None, font=8, label="Table S5")
+
+    # ---------------------------------------------------------------- S6
+    h(doc, "S6. Robustness variants", 2)
     if V.get("robust"):
         rows = [[VARIANT_LABEL.get(var, var.replace("_", " ")),
                  str(rec.get("mean_gain", "n/a")),
@@ -215,13 +253,13 @@ def main():
                   "Robustness of the conclusions to contestable design "
                   "choices. A positive advantage means the empirical-Bayes "
                   "rule deployed a better pipeline than the cross-validated "
-                  "minimum.", None, font=8, label="Table S5")
+                  "minimum.", None, font=8, label="Table S6")
     else:
         para(doc, "The robustness stage was not available in this run.",
              spacing=1.5)
 
     # ---------------------------------------------------------------- S6
-    h(doc, "S6. Separation ratio per prediction problem", 2)
+    h(doc, "S7. Separation ratio per prediction problem", 2)
     p = os.path.join(a.results, "separation.csv")
     if os.path.exists(p):
         sp = pd.read_csv(p)
@@ -244,13 +282,13 @@ def main():
                   "4.7, together with the fraction of leave-one-group-out "
                   "resamples of the selection in which the cross-validated "
                   "minimum returns the same candidate.", None, font=8,
-                  label="Table S6")
+                  label="Table S7")
     else:
         para(doc, "The separation analysis was not available in this run.",
              spacing=1.5)
 
     # ---------------------------------------------------------------- S7
-    h(doc, "S7. Minimum detectable effect, in full", 2)
+    h(doc, "S8. Minimum detectable effect, in full", 2)
     p = os.path.join(a.results, "power_analysis.csv")
     if os.path.exists(p):
         pw = pd.read_csv(p)
@@ -284,13 +322,13 @@ def main():
                   "Minimum detectable effect at 80 % power and the 5 % level, "
                   "by bootstrap under the same two-sided Wilcoxon signed-rank "
                   "test used in the main analysis, with the dispersion "
-                  "observed in the data.", None, font=8, label="Table S7")
+                  "observed in the data.", None, font=8, label="Table S8")
     else:
         para(doc, "The power analysis was not available in this run.",
              spacing=1.5)
 
     # ---------------------------------------------------------------- S8
-    h(doc, "S8. The separation ratio as a predictor", 2)
+    h(doc, "S9. The separation ratio as a predictor", 2)
     p = os.path.join(a.results, "diagnostic.csv")
     if os.path.exists(p):
         dg = pd.read_csv(p)
@@ -304,7 +342,7 @@ def main():
                   "Rank correlations behind Section 4.6. Intervals are "
                   "percentile bootstrap intervals over the units or "
                   "configurations being correlated.", None, font=8,
-                  label="Table S8")
+                  label="Table S9")
         if len(dg):
             r0 = dg.iloc[0]
             para(doc,
@@ -324,14 +362,14 @@ def main():
              spacing=1.5)
 
     # ---------------------------------------------------------------- S9
-    h(doc, "S9. Results per prediction problem", 2)
+    h(doc, "S10. Results per prediction problem", 2)
     p = os.path.join(a.tables, "tableS7_per_dataset.csv")
     if os.path.exists(p):
         t = pd.read_csv(p)
         add_table(doc, t.astype(str).values.tolist(), list(t.columns),
                   "Deployment loss and optimism per prediction problem, so "
                   "that a reader who discounts one benchmark can read the "
-                  "others.", None, font=8, label="Table S9")
+                  "others.", None, font=8, label="Table S10")
     else:
         para(doc, "Per-problem results were not available in this run.",
              spacing=1.5)
