@@ -190,7 +190,15 @@ def collect(results_dir: str) -> Dict[str, object]:
         if key not in dd:
             continue
         v = dd[key]
-        nd = 1 if key.endswith("_pct") else 4
+        # A count of effective candidates to four decimals is false
+        # precision; so is a quantile. Losses keep four.
+        if key.endswith("_pct"):
+            nd = 1
+        elif key in ("k_eff", "rand_selected_out_rank",
+                     "logo_selected_out_rank"):
+            nd = 2
+        else:
+            nd = 4
         V[key] = {
             "mean": _fmt(v["mean"], nd), "mean_raw": v["mean"],
             "median": _fmt(v["median"], nd),
@@ -274,6 +282,17 @@ def collect(results_dir: str) -> Dict[str, object]:
         if len(sr):
             V["seed_sd_max"] = _fmt(float(sr["std"].max()), 4)
             V["seed_n"] = int(sr["count"].max())
+            V["seed_n_problems"] = int(sr["dataset"].nunique())
+            # Where the library is small enough that no subsample is taken,
+            # nothing the seed controls reaches the selection rules: they read
+            # a leave-one-group-out matrix fixed by the data. Naming those
+            # problems keeps a zero standard deviation from reading as a
+            # suspiciously perfect result.
+            per = sr.groupby("dataset")["std"].max()
+            V["seed_problems_deterministic"] = sorted(
+                str(k) for k, v in per.items() if float(v) == 0.0)
+            V["seed_problems_varying"] = sorted(
+                str(k) for k, v in per.items() if float(v) > 0.0)
 
     # ---- cost
     p = os.path.join(results_dir, "computational_cost.json")

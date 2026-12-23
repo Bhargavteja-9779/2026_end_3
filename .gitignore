@@ -3,3 +3,11 @@ __pycache__/
 *.pyc
 results/experiment_logs/*.jsonl
 .ipynb_checkpoints/
+
+# Per-sample loss matrices. These are an intermediate the pipeline regenerates
+# (`run_all.py --stages main`), and they are large: ~100 MB against ~8 MB for
+# the group-by-candidate matrices in raw_*.json, which are what the selection
+# rules read and which stay in the repository. The per-sample losses are needed
+# only to resample bootstrap intervals and to resume an interrupted run.
+Target_Journal_Submission/results/experiment_logs/sampleloss_*.npz
+Target_Journal_Submission/results_pilot/experiment_logs/sampleloss_*.npz

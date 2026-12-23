@@ -183,6 +183,27 @@ def n_main_rules(V) -> int:
     return len(present) or len(MAIN_RULES)
 
 
+# Display names for the prediction problems. The stored keys contain
+# underscores, which the lightweight markdown the builder understands reads as
+# italics, so a raw key reaches the document as "quebecSOM".
+PROBLEM_NAME = {
+    "gas_drift": "gas-sensor array",
+    "sers_devices": "multi-instrument SERS",
+    "austrian_soil": "Austrian NIR soil",
+    "quebec_soil": "Qu\u00e9bec VNIR soil",
+    "austrian_SOC": "Austrian SOC",
+    "austrian_pH": "Austrian pH",
+    "austrian_P": "Austrian phosphorus",
+    "quebec_SOM": "Qu\u00e9bec SOM",
+    "quebec_clay": "Qu\u00e9bec clay",
+    "quebec_pH": "Qu\u00e9bec pH",
+}
+
+
+def _pname(key: str) -> str:
+    return PROBLEM_NAME.get(key, str(key).replace("_", " "))
+
+
 RULE_NAME = {
     "cv_argmin": "cross-validated minimum",
     "one_se": "one-standard-error rule",
@@ -547,29 +568,30 @@ def abstract_text(V):
         "preprocessing, scaling and model, then applied to samples measured on "
         "another instrument, site or campaign. Its cross-validated figure of "
         "merit is optimistic, and two mechanisms are blamed: selection bias and "
-        "distribution shift. Their relative size is unmeasured. We "
+        "distribution shift, but their relative size is unmeasured. We "
         f"held out {V['n_units']} entire measurement groups from four public "
-        "libraries - two soil spectral libraries, a five-spectrometer "
-        "surface-enhanced Raman dataset and a ten-batch gas-sensor array - and "
-        "evaluated several hundred candidate pipelines on each, so the true "
-        "deployment loss of whatever a rule selects is known exactly. "
-        "Reporting the minimum of a block-aware random cross-validation was "
-        "optimistic by "
+        "libraries - two soil spectral libraries, a five-spectrometer Raman "
+        "dataset and a ten-batch gas-sensor array - and evaluated several "
+        "hundred candidate pipelines on each, so the true deployment loss of "
+        "whatever a rule selects is known exactly. "
+        "The minimum of a block-aware random cross-validation was optimistic "
+        "by "
         f"{tot['mean']} loss units ({tot['ci']}, p {tot['p']}), "
         f"{V['total_optimism_randcv_pct']['mean']} % of the median candidate's "
-        "loss on the new group. An exact three-term decomposition attributes "
+        "loss on the new group. An exact decomposition attributes "
         f"{sh['mean']} loss units of this to the shift penalty paid by a "
         f"typical candidate and {sel['mean']} to within-distribution selection "
         f"bias (p {sel['p']}); the selection-by-shift interaction was "
         f"{it['mean']} ({it['ci']}). "
         "Validating by whole measurement groups left a residual optimism of "
-        f"{lg['mean']} ({lg['ci']}, p {lg['p']}). Thirteen selection rules - "
-        "bias corrections, stability penalties, a minimax criterion and an "
-        "empirical-Bayes rule - were compared on identical fitted models; the "
-        "most favourable gained "
-        f"{V['pair_loss'].get(best, {}).get('gain', 'n/a')} loss units on the "
-        "minimum. "
-        "Splitting the held-out group shows that about "
+        f"{lg['mean']} ({lg['ci']}, p {lg['p']}). "
+        f"{_word(n_main_rules(V))} selection rules - bias corrections, "
+        "stability penalties, a minimax criterion and an empirical-Bayes rule "
+        "- were compared on identical fitted models; none deployed a better "
+        "pipeline than the minimum (best "
+        f"{V['pair_loss'].get(best, {}).get('gain', 'n/a')} loss units, Holm "
+        f"p {V['pair_loss'].get(best, {}).get('p_holm', 'n/a')}). "
+        "Splitting the held-out group shows that "
         f"{hr.get('pct_luck', 'n/a')} % of the apparent gap to the best "
         "candidate is the oracle's own selection luck. Effort belongs in "
         "group-aware validation and in adaptation, not in correcting the "
@@ -1147,9 +1169,12 @@ def results_e1(V):
         f"({V['total_optimism_randcv_pct']['ci']}, p "
         f"{V['total_optimism_randcv_pct']['p']}, n = "
         f"{V['total_optimism_randcv_pct']['n']}); the "
-        f"{V.get('n_units_no_relative_scale', 0)} unit(s) whose median "
-        "candidate achieved a loss of exactly zero admit no relative scale and "
-        "are excluded from the relative figures alone.",
+        + (f"{V.get('n_units_no_relative_scale', 0)} units whose median "
+           "candidates achieved"
+           if int(V.get("n_units_no_relative_scale", 0)) != 1
+           else "one unit whose median candidate achieved")
+        + " a loss of exactly zero admit no relative scale and are excluded "
+          "from the relative figures alone.",
 
         "A ratio is unstable where its denominator is small, and on the "
         "multi-instrument SERS problem most spectrometers are classified "
@@ -1161,13 +1186,15 @@ def results_e1(V):
         "term, so the ordering does not depend on a few inflated ratios. And "
         f"dropping each of the {V.get('loo_n_problems', 0)} prediction "
         "problems in turn leaves the shift term the larger of the two in every "
-        f"case: at its narrowest, with {V.get('loo_worst_problem', 'n/a')} "
+        f"case: at its narrowest, with {_pname(V.get('loo_worst_problem', ''))} "
         f"removed, {V.get('loo_worst_shift', 'n/a')} % against "
         f"{V.get('loo_worst_select', 'n/a')} % over "
         f"{V.get('loo_worst_n', 'n/a')} remaining units.",
 
-        "Per prediction problem the mean optimism of this procedure was "
-        + "; ".join(f"{k} {v['total_opt']}" for k, v in V["per_dataset"].items())
+        "Per prediction problem the mean optimism of this procedure was, in "
+        "each problem's own loss units, "
+        + "; ".join(f"{_pname(k)} {v['total_opt']}"
+                    for k, v in V["per_dataset"].items())
         + ".",
 
         "Table 2 puts the absolute figures into terms an analyst can judge, "
@@ -1229,7 +1256,9 @@ def results_e3(V):
         "In other words, the term that the bias-correction literature exists "
         "to remove is, in these grids, the smaller part of the problem "
         f"{_margin(V)[0]} (a ratio of {_margin(V)[1]:.1f} between the two "
-        "means), while the larger part is a property of the data that no "
+        "means, a figure to read with the caveat that its denominator is "
+        "itself not distinguishable from zero), while the larger part is a "
+        "property of the data that no "
         "correction computed from calibration material can see. The reason "
         "is visible in Section 4.1: with n of order 10\u00b3 samples per "
         "problem each candidate's cross-validated loss is precisely estimated, "
@@ -1837,10 +1866,23 @@ def limitations_text(V):
         "**Replication.** The primary replication is across held-out "
         "deployment groups rather than across random seeds. Seed sensitivity "
         "was checked on two problems only"
-        + (f", where the across-seed standard deviation of mean deployment "
-           f"loss was at most {V['seed_sd_max']} loss units"
+        + (f", with {V.get('seed_n', 3)} seeds each. The across-seed standard "
+           f"deviation of mean deployment loss was at most "
+           f"{V['seed_sd_max']} loss units"
            if "seed_sd_max" in V else "")
-        + ". A full seed-by-problem factorial was beyond the compute budget.",
+        + (". On "
+           + ", ".join(_pname(k)
+                       for k in V.get("seed_problems_deterministic", []))
+           + " it was exactly zero, which is expected rather than suspicious: "
+             "that library is small enough to be used whole, so no subsample "
+             "is drawn, and the selection rules read a leave-one-group-out "
+             "matrix that the data fix completely. The seed therefore reaches "
+             "the result only through the subsample, and on "
+           + ", ".join(_pname(k)
+                       for k in V.get("seed_problems_varying", []))
+           + " it does."
+           if V.get("seed_problems_deterministic") else "")
+        + " A full seed-by-problem factorial was beyond the compute budget.",
 
         "**One baseline is approximated.** The sample-level BBC-CV estimate "
         "for the classification problems is computed by bootstrapping a "

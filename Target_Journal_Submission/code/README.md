@@ -89,6 +89,12 @@ current practice at the threshold the paper's central negative claim asserts it 
 It also prints the length breakdown — body prose, captions, reference list, table cells —
 on every run.
 
+`results/experiment_logs/` holds two kinds of record per run: `raw_*.json`, the
+group-by-candidate loss matrices that the selection rules read, and `sampleloss_*.npz`,
+the per-sample losses used for bootstrap intervals and for resuming an interrupted run.
+The latter are about 100 MB and are not kept in version control; `run_all.py --stages
+main` regenerates them.
+
 Table files are named for their display number in the manuscript (`table1_datasets.csv` is
 Table 1), and those that appear only in the supplementary material carry an `S`
 (`tableS2_ablation.csv` is Table S2).

@@ -537,7 +537,7 @@ def tables(st: Dict, inv: Dict, df: pd.DataFrame, dec: pd.DataFrame,
         for pk, g in ac.groupby("problem"):
             reg = str(g["task"].iloc[0]) == "regression"
             rows.append([
-                pk,
+                _short(pk),
                 "regression" if reg else "classification",
                 f"{g['loss_cv_argmin'].mean():.3f}",
                 f"{g['reference_sd'].mean():.3f}" if reg else "\u2014",

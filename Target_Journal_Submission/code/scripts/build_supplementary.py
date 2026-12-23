@@ -25,12 +25,16 @@ for _p in (_HERE, os.path.join(_HERE, "..")):
 
 from build_manuscript import (_page_numbers, _set_base_style, add_figure,
                               add_table, h, para)
-from manuscript_text import RULE_NAME
+from manuscript_text import PROBLEM_NAME, RULE_NAME
 from src.statistics.report_values import collect
 
 
 def _name(r):
     return RULE_NAME.get(r, r)
+
+
+def _pname(k):
+    return PROBLEM_NAME.get(k, str(k).replace("_", " "))
 
 
 def _rows(df, cols, fmt=None):
@@ -212,7 +216,7 @@ def main():
             rho_pair=("rho_pairwise", "mean"),
             agree=("argmin_agreement", "mean"),
             n=("rho_naive", "size")).reset_index()
-        rows = [[r["dataset"], f"{r['G']:.0f}", f"{r['K']:.0f}",
+        rows = [[_pname(r["dataset"]), f"{r['G']:.0f}", f"{r['K']:.0f}",
                  f"{r['rho_naive']:.2f}", f"{r['rho_corr']:.2f}",
                  f"{r['rho_pair']:.2f}", f"{r['agree']:.2f}", str(int(r["n"]))]
                 for _, r in g.iterrows()]

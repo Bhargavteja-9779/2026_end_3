@@ -7710,5 +7710,739 @@
         "optimism": 2.0430494757
       }
     ]
+  },
+  "seed_replicates": {
+    "per_seed": [
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260101,
+        "rule": "bbc_group",
+        "mean_true": 0.132727184,
+        "mean_optimism": -0.0060682105
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260101,
+        "rule": "bbc_sample",
+        "mean_true": 0.132727184,
+        "mean_optimism": -0.0038943108
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260101,
+        "rule": "cv_argmin",
+        "mean_true": 0.132727184,
+        "mean_optimism": 0.0105971063
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260101,
+        "rule": "geb_select",
+        "mean_true": 0.1349241677,
+        "mean_optimism": 0.0079563158
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260101,
+        "rule": "median_group",
+        "mean_true": 0.1420761833,
+        "mean_optimism": 0.0128657205
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260101,
+        "rule": "nested_logo",
+        "mean_true": 0.132727184,
+        "mean_optimism": -0.0037474243
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260101,
+        "rule": "one_se",
+        "mean_true": 0.1399446721,
+        "mean_optimism": 0.0103484655
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260101,
+        "rule": "rank_mean",
+        "mean_true": 0.1351796297,
+        "mean_optimism": 0.0128203071
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260101,
+        "rule": "sd_penalty_0.25",
+        "mean_true": 0.1324522225,
+        "mean_optimism": 0.0102540178
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260101,
+        "rule": "sd_penalty_0.5",
+        "mean_true": 0.1327076845,
+        "mean_optimism": 0.010370258
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260101,
+        "rule": "sd_penalty_1",
+        "mean_true": 0.1327076845,
+        "mean_optimism": 0.010370258
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260101,
+        "rule": "tt_correct",
+        "mean_true": 0.132727184,
+        "mean_optimism": -0.0112244334
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260101,
+        "rule": "worst_group",
+        "mean_true": 0.1319374909,
+        "mean_optimism": 0.0072049468
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260202,
+        "rule": "bbc_group",
+        "mean_true": 0.132727184,
+        "mean_optimism": -0.0054867932
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260202,
+        "rule": "bbc_sample",
+        "mean_true": 0.132727184,
+        "mean_optimism": -0.0035899113
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260202,
+        "rule": "cv_argmin",
+        "mean_true": 0.132727184,
+        "mean_optimism": 0.0105971063
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260202,
+        "rule": "geb_select",
+        "mean_true": 0.1349241677,
+        "mean_optimism": 0.0079344457
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260202,
+        "rule": "median_group",
+        "mean_true": 0.1420761833,
+        "mean_optimism": 0.0128657205
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260202,
+        "rule": "nested_logo",
+        "mean_true": 0.132727184,
+        "mean_optimism": -0.0037474243
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260202,
+        "rule": "one_se",
+        "mean_true": 0.1399446721,
+        "mean_optimism": 0.0103484655
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260202,
+        "rule": "rank_mean",
+        "mean_true": 0.1351796297,
+        "mean_optimism": 0.0128203071
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260202,
+        "rule": "sd_penalty_0.25",
+        "mean_true": 0.1324522225,
+        "mean_optimism": 0.0102540178
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260202,
+        "rule": "sd_penalty_0.5",
+        "mean_true": 0.1327076845,
+        "mean_optimism": 0.010370258
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260202,
+        "rule": "sd_penalty_1",
+        "mean_true": 0.1327076845,
+        "mean_optimism": 0.010370258
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260202,
+        "rule": "tt_correct",
+        "mean_true": 0.132727184,
+        "mean_optimism": -0.0112001976
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260202,
+        "rule": "worst_group",
+        "mean_true": 0.1319374909,
+        "mean_optimism": 0.0072049468
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260303,
+        "rule": "bbc_group",
+        "mean_true": 0.132727184,
+        "mean_optimism": -0.005550959
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260303,
+        "rule": "bbc_sample",
+        "mean_true": 0.132727184,
+        "mean_optimism": -0.0039408767
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260303,
+        "rule": "cv_argmin",
+        "mean_true": 0.132727184,
+        "mean_optimism": 0.0105971063
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260303,
+        "rule": "geb_select",
+        "mean_true": 0.1349241677,
+        "mean_optimism": 0.007943998
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260303,
+        "rule": "median_group",
+        "mean_true": 0.1420761833,
+        "mean_optimism": 0.0128657205
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260303,
+        "rule": "nested_logo",
+        "mean_true": 0.132727184,
+        "mean_optimism": -0.0037474243
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260303,
+        "rule": "one_se",
+        "mean_true": 0.1399446721,
+        "mean_optimism": 0.0103484655
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260303,
+        "rule": "rank_mean",
+        "mean_true": 0.1351796297,
+        "mean_optimism": 0.0128203071
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260303,
+        "rule": "sd_penalty_0.25",
+        "mean_true": 0.1324522225,
+        "mean_optimism": 0.0102540178
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260303,
+        "rule": "sd_penalty_0.5",
+        "mean_true": 0.1327076845,
+        "mean_optimism": 0.010370258
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260303,
+        "rule": "sd_penalty_1",
+        "mean_true": 0.1327076845,
+        "mean_optimism": 0.010370258
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260303,
+        "rule": "tt_correct",
+        "mean_true": 0.132727184,
+        "mean_optimism": -0.0112269372
+      },
+      {
+        "dataset": "quebec_SOM",
+        "seed": 20260303,
+        "rule": "worst_group",
+        "mean_true": 0.1319374909,
+        "mean_optimism": 0.0072049468
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260101,
+        "rule": "bbc_group",
+        "mean_true": 0.0046920991,
+        "mean_optimism": -0.01600087
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260101,
+        "rule": "bbc_sample",
+        "mean_true": 0.0046920991,
+        "mean_optimism": -0.0084747692
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260101,
+        "rule": "cv_argmin",
+        "mean_true": 0.0046920991,
+        "mean_optimism": -0.000643933
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260101,
+        "rule": "geb_select",
+        "mean_true": 0.0046920991,
+        "mean_optimism": -0.0012487893
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260101,
+        "rule": "median_group",
+        "mean_true": 0.0080922895,
+        "mean_optimism": -0.0053123249
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260101,
+        "rule": "nested_logo",
+        "mean_true": 0.0046920991,
+        "mean_optimism": -0.0150432032
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260101,
+        "rule": "one_se",
+        "mean_true": 0.0196788715,
+        "mean_optimism": 0.0099592582
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260101,
+        "rule": "rank_mean",
+        "mean_true": 0.0046920991,
+        "mean_optimism": -0.000643933
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260101,
+        "rule": "sd_penalty_0.25",
+        "mean_true": 0.0046920991,
+        "mean_optimism": -0.000643933
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260101,
+        "rule": "sd_penalty_0.5",
+        "mean_true": 0.0046920991,
+        "mean_optimism": -0.000643933
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260101,
+        "rule": "sd_penalty_1",
+        "mean_true": 0.0043217287,
+        "mean_optimism": -0.0020538552
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260101,
+        "rule": "tt_correct",
+        "mean_true": 0.0046920991,
+        "mean_optimism": -0.002932485
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260101,
+        "rule": "worst_group",
+        "mean_true": 0.0043217287,
+        "mean_optimism": -0.0022809461
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260202,
+        "rule": "bbc_group",
+        "mean_true": 0.0122047459,
+        "mean_optimism": -0.0114280515
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260202,
+        "rule": "bbc_sample",
+        "mean_true": 0.0122047459,
+        "mean_optimism": -0.0002814758
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260202,
+        "rule": "cv_argmin",
+        "mean_true": 0.0122047459,
+        "mean_optimism": 0.0079164109
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260202,
+        "rule": "geb_select",
+        "mean_true": 0.0122047459,
+        "mean_optimism": 0.0072835768
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260202,
+        "rule": "median_group",
+        "mean_true": 0.0072546886,
+        "mean_optimism": -0.0089503311
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260202,
+        "rule": "nested_logo",
+        "mean_true": 0.0122047459,
+        "mean_optimism": -0.0117937262
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260202,
+        "rule": "one_se",
+        "mean_true": 0.0095969795,
+        "mean_optimism": 0.0028896456
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260202,
+        "rule": "rank_mean",
+        "mean_true": 0.0095969795,
+        "mean_optimism": 0.0050961445
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260202,
+        "rule": "sd_penalty_0.25",
+        "mean_true": 0.0122047459,
+        "mean_optimism": 0.0079164109
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260202,
+        "rule": "sd_penalty_0.5",
+        "mean_true": 0.0122047459,
+        "mean_optimism": 0.0079164109
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260202,
+        "rule": "sd_penalty_1",
+        "mean_true": 0.0122047459,
+        "mean_optimism": 0.0079164109
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260202,
+        "rule": "tt_correct",
+        "mean_true": 0.0122047459,
+        "mean_optimism": 0.0066916414
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260202,
+        "rule": "worst_group",
+        "mean_true": 0.0122047459,
+        "mean_optimism": 0.0053577506
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260303,
+        "rule": "bbc_group",
+        "mean_true": 0.0104408749,
+        "mean_optimism": -0.019793353
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260303,
+        "rule": "bbc_sample",
+        "mean_true": 0.0104408749,
+        "mean_optimism": -0.0092299702
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260303,
+        "rule": "cv_argmin",
+        "mean_true": 0.0104408749,
+        "mean_optimism": 0.0033863291
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260303,
+        "rule": "geb_select",
+        "mean_true": 0.0104408749,
+        "mean_optimism": 0.0027943732
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260303,
+        "rule": "median_group",
+        "mean_true": 0.0173857921,
+        "mean_optimism": -0.000858841
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260303,
+        "rule": "nested_logo",
+        "mean_true": 0.0104408749,
+        "mean_optimism": -0.0197395259
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260303,
+        "rule": "one_se",
+        "mean_true": 0.0142732956,
+        "mean_optimism": 0.0030973766
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260303,
+        "rule": "rank_mean",
+        "mean_true": 0.0104408749,
+        "mean_optimism": 0.0033863291
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260303,
+        "rule": "sd_penalty_0.25",
+        "mean_true": 0.0104408749,
+        "mean_optimism": 0.0033863291
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260303,
+        "rule": "sd_penalty_0.5",
+        "mean_true": 0.0104408749,
+        "mean_optimism": 0.0033863291
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260303,
+        "rule": "sd_penalty_1",
+        "mean_true": 0.0104408749,
+        "mean_optimism": 0.0033105716
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260303,
+        "rule": "tt_correct",
+        "mean_true": 0.0104408749,
+        "mean_optimism": -0.0008583688
+      },
+      {
+        "dataset": "sers_devices",
+        "seed": 20260303,
+        "rule": "worst_group",
+        "mean_true": 0.017671564,
+        "mean_optimism": 0.0068528715
+      }
+    ],
+    "across_seed_sd": [
+      {
+        "dataset": "quebec_SOM",
+        "rule": "bbc_group",
+        "mean": 0.132727184,
+        "std": 0.0,
+        "count": 3
+      },
+      {
+        "dataset": "quebec_SOM",
+        "rule": "bbc_sample",
+        "mean": 0.132727184,
+        "std": 0.0,
+        "count": 3
+      },
+      {
+        "dataset": "quebec_SOM",
+        "rule": "cv_argmin",
+        "mean": 0.132727184,
+        "std": 0.0,
+        "count": 3
+      },
+      {
+        "dataset": "quebec_SOM",
+        "rule": "geb_select",
+        "mean": 0.1349241677,
+        "std": 0.0,
+        "count": 3
+      },
+      {
+        "dataset": "quebec_SOM",
+        "rule": "median_group",
+        "mean": 0.1420761833,
+        "std": 0.0,
+        "count": 3
+      },
+      {
+        "dataset": "quebec_SOM",
+        "rule": "nested_logo",
+        "mean": 0.132727184,
+        "std": 0.0,
+        "count": 3
+      },
+      {
+        "dataset": "quebec_SOM",
+        "rule": "one_se",
+        "mean": 0.1399446721,
+        "std": 0.0,
+        "count": 3
+      },
+      {
+        "dataset": "quebec_SOM",
+        "rule": "rank_mean",
+        "mean": 0.1351796297,
+        "std": 0.0,
+        "count": 3
+      },
+      {
+        "dataset": "quebec_SOM",
+        "rule": "sd_penalty_0.25",
+        "mean": 0.1324522225,
+        "std": 0.0,
+        "count": 3
+      },
+      {
+        "dataset": "quebec_SOM",
+        "rule": "sd_penalty_0.5",
+        "mean": 0.1327076845,
+        "std": 0.0,
+        "count": 3
+      },
+      {
+        "dataset": "quebec_SOM",
+        "rule": "sd_penalty_1",
+        "mean": 0.1327076845,
+        "std": 0.0,
+        "count": 3
+      },
+      {
+        "dataset": "quebec_SOM",
+        "rule": "tt_correct",
+        "mean": 0.132727184,
+        "std": 0.0,
+        "count": 3
+      },
+      {
+        "dataset": "quebec_SOM",
+        "rule": "worst_group",
+        "mean": 0.1319374909,
+        "std": 0.0,
+        "count": 3
+      },
+      {
+        "dataset": "sers_devices",
+        "rule": "bbc_group",
+        "mean": 0.0091125733,
+        "std": 0.0039285181,
+        "count": 3
+      },
+      {
+        "dataset": "sers_devices",
+        "rule": "bbc_sample",
+        "mean": 0.0091125733,
+        "std": 0.0039285181,
+        "count": 3
+      },
+      {
+        "dataset": "sers_devices",
+        "rule": "cv_argmin",
+        "mean": 0.0091125733,
+        "std": 0.0039285181,
+        "count": 3
+      },
+      {
+        "dataset": "sers_devices",
+        "rule": "geb_select",
+        "mean": 0.0091125733,
+        "std": 0.0039285181,
+        "count": 3
+      },
+      {
+        "dataset": "sers_devices",
+        "rule": "median_group",
+        "mean": 0.0109109234,
+        "std": 0.0056230185,
+        "count": 3
+      },
+      {
+        "dataset": "sers_devices",
+        "rule": "nested_logo",
+        "mean": 0.0091125733,
+        "std": 0.0039285181,
+        "count": 3
+      },
+      {
+        "dataset": "sers_devices",
+        "rule": "one_se",
+        "mean": 0.0145163822,
+        "std": 0.0050453399,
+        "count": 3
+      },
+      {
+        "dataset": "sers_devices",
+        "rule": "rank_mean",
+        "mean": 0.0082433178,
+        "std": 0.0031042561,
+        "count": 3
+      },
+      {
+        "dataset": "sers_devices",
+        "rule": "sd_penalty_0.25",
+        "mean": 0.0091125733,
+        "std": 0.0039285181,
+        "count": 3
+      },
+      {
+        "dataset": "sers_devices",
+        "rule": "sd_penalty_0.5",
+        "mean": 0.0091125733,
+        "std": 0.0039285181,
+        "count": 3
+      },
+      {
+        "dataset": "sers_devices",
+        "rule": "sd_penalty_1",
+        "mean": 0.0089891165,
+        "std": 0.004137172,
+        "count": 3
+      },
+      {
+        "dataset": "sers_devices",
+        "rule": "tt_correct",
+        "mean": 0.0091125733,
+        "std": 0.0039285181,
+        "count": 3
+      },
+      {
+        "dataset": "sers_devices",
+        "rule": "worst_group",
+        "mean": 0.0113993462,
+        "std": 0.0067112612,
+        "count": 3
+      }
+    ]
   }
 }

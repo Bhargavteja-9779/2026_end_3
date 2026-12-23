@@ -1,0 +1,115 @@
+# Final audit
+
+A check of the submission package against the rules the work was done under. Every item
+below was verified by running something, not by recollection. The commands are in
+`code/scripts/`; their output on the definitive results is quoted.
+
+---
+
+## 1. Nothing is fabricated
+
+| Claim | How it was checked | Result |
+|---|---|---|
+| No number in the manuscript was typed by hand | `scripts/audit_claims.py` matches every numeric token in the built document against the values collected from the result files, the generated tables and a declared list of design constants | "every number in the manuscript traces to a result file or to a declared design constant" |
+| That check is not vacuous | A sentence with an invented figure was inserted into a copy of the document | The audit reported the number and exited non-zero |
+| No experiment is reported that was not run | Every figure in the text is substituted from `results/statistics.json`, which is written by the analysis stages; a missing input makes the build fail rather than fall back | Build succeeds only with the definitive results present |
+| No citation is invented | `scripts/verify_references.py` resolves every entry against Crossref | 34/34 verified cleanly; 34/34 cited |
+| No claimed statistical significance is invented | p-values come from the stored analysis; the two claims the paper rests on are enforced at build time | Title guard and negative-claim guard both pass (below) |
+| No claim of state of the art | Swept the built document for "state of the art", "novel", "proves", "guarantee", "always", "optimal", "outperform", "first to" | Every hit is a disclaimer or an ordinary descriptive use |
+
+## 2. The two central claims are enforced mechanically
+
+The build refuses to produce a document if either fails.
+
+```
+[manuscript] title claim checked against results -> raw: shift +0.0628 vs selection
+  +0.0028; relative: shift +28.8% vs selection +1.4%; holds leaving out any one
+  problem: yes
+[manuscript] negative claim checked against results -> no rule beats current practice
+  at the stated threshold
+```
+
+## 3. The experiments that back the paper
+
+| Stage | What ran | Evidence |
+|---|---|---|
+| Main | 8 prediction problems, 4 libraries, 320 (regression) / 240 (classification) candidates, 55 held-out groups of which 29 are primary | `results/raw_results.csv`, `results/decomposition.csv`, `results/experiment_logs/` |
+| Simulation | Design grid over G, K, separation and heteroscedasticity | `results/simulation.csv` |
+| Robustness | 8 variants: forced block nesting, zone groups, a different target, two reduced grids, 4 and 12 spatial blocks, full spectral resolution | `results/robustness.csv`, 663 rows |
+| Seed replicates | 2 problems x 3 seeds | `results/seed_replicates.csv` |
+| Post-hoc | Coverage sweep at four nominal levels, group-count sweep, instability ranks, split-half headroom, separation ratios, analytical context | six CSVs in `results/` |
+| Cost | Per-rule wall-clock | `results/computational_cost.json` |
+
+## 4. Headline results, as measured
+
+Over 29 primary held-out deployment groups:
+
+- Total optimism of current practice **+0.0857** loss units ([0.0384, 0.1443], Wilcoxon
+  p = 3.3e-04), **37.3 %** of the median candidate's loss.
+- Within-distribution selection bias **+0.0028** ([-0.0021, 0.0076], p = 0.212),
+  **1.4 %** — not distinguishable from zero.
+- Measurement-group shift **+0.0628** ([0.0245, 0.1064], p = 0.009), **28.8 %**.
+- Interaction **+0.0201** ([-0.0022, 0.0451], p = 0.256), **7.1 %**.
+- Decomposition identity error **1.4e-14**.
+- Friedman omnibus over the rules that can differ: p = 0.890. No rule differs from the
+  cross-validated minimum after Holm correction.
+- Effective candidate count 4.15 ([3.68, 4.62]) against grids of 240-320, below its
+  structural bound of G - 1 on every unit.
+
+## 5. Reproducibility
+
+| Item | Status |
+|---|---|
+| One command reproduces everything | `python run_all.py --mode full --secondary`; `--mode quick` for a smoke test |
+| Pinned environment | `code/requirements.txt`; `results/environment.json` records the interpreter, library versions, platform and core count of the run |
+| Data not redistributed | `scripts/download_data.py` fetches each library from its archive; `supplementary/data_checksums.json` records sha256 and byte count for 9 input files |
+| Determinism | Master seed 20260101; two named sources of benign non-determinism documented in `code/README.md` |
+| Tests | 85 pass |
+| Resume | Every long stage rebuilds from stored loss matrices after an interruption; selections and the decomposition are reproduced exactly, bootstrap interval endpoints to ~1e-10 (float32 storage), documented rather than glossed |
+| Package manifest | `MANIFEST.md`, generated with sha256 digests |
+
+## 6. Internal consistency
+
+`scripts/audit_consistency.py`: "45 cross-references resolve; 8 figures and 5 tables in
+the manuscript, 1 and 7 in the supplement; numbering sequential; every exhibit accounted
+for". Figure and table files are named for their display number; supplementary exhibits
+carry an `S`.
+
+## 7. The adversarial review programme
+
+Ten rounds, `review_01.md` to `review_10.md`. Each "Status: fixed" was made true in code
+before the file was written. The rounds that changed the research rather than the prose:
+
+- **#1** scale-free normalisation and a build-time guard on the title's ordering claim.
+- **#2** library-clustered inference extended to the primary tier.
+- **#3** the separation ratio measured on the real grids, in three versions, plus a
+  model-free argmin-agreement check.
+- **#4** two further robustness variants aimed at modelling choices (block count, binning).
+- **#5** README, pinned requirements, input checksums, resume path.
+- **#6** a sign error in the direction of the central comparison, fixed at the source and
+  verified against an independent computation.
+- **#7** disclosure that the effective candidate count is bounded by G - 1, verified
+  empirically and added as a test.
+- **#8** journal fit and the framing of the negative result.
+- **#9 (associate editor)** length: detailed material moved to supplementary Tables S1-S7
+  and Figure S1.
+- **#10** six corrections listed in that file, including the abstract's unqualified
+  report of the best rule's gain and the raw-unit aggregation the full run exposed.
+
+## 8. What is not established, stated plainly
+
+- That selection bias is negligible in general. It was small **in these grids, with these
+  group counts**, and the paper gives the condition under which it would not be.
+- That the empirical-Bayes rule cannot help. It did not help here, on 29 units.
+- That the shift term would dominate on libraries with many more measurement groups.
+- The journal's impact factor and JCR quartile (aggregator values disagree; Clarivate was
+  not reachable) and its guide-for-authors requirements (the page refuses automated
+  access).
+
+## 9. Items the authors must complete before submission
+
+1. Replace author names, affiliations, e-mail, CRediT roles and funding statements.
+2. Re-check the guide for authors: abstract limit, highlights, reference style, graphical
+   abstract, declaration of generative-AI use.
+3. Verify the suggested referees and supply their contact details.
+4. Confirm the data-availability statement matches the journal's required wording.
