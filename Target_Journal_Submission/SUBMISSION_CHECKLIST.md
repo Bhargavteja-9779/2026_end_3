@@ -10,7 +10,7 @@ that could not be verified.
 |---|---|
 | `manuscript/manuscript.docx` | The manuscript: title page, highlights, abstract, keywords, body, declarations, numbered references, figures and tables placed in the text, line and page numbers on |
 | `manuscript/cover_letter.docx` | Cover letter to the editor, with suggested referees |
-| `supplementary/supplementary_material.docx` | Tables S1-S7 and Figure S1 |
+| `supplementary/supplementary_material.docx` | Tables S1-S10 and Figure S1 |
 | `figures/fig1_*.{png,pdf}` … `fig8_*.{png,pdf}` | Figures at submission resolution, named for their display number |
 | `tables/table1_*.csv` … `table5_*.csv` | Table source data |
 | `code/` with `README.md` | The complete analysis, for a data-availability statement or a repository deposit |

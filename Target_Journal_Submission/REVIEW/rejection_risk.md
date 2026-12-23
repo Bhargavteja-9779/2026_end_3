@@ -152,7 +152,7 @@ to the supplement.
 
 **What was done.** The candidate grid, ablation, coverage sweep, group-count sweep,
 robustness variants, separation ratios and per-problem results are in the supplementary
-material (Tables S1-S7, Figure S1), with the finding and a cross-reference retained in
+material (Tables S1-S10, Figure S1), with the finding and a cross-reference retained in
 the main text. The builder reports the length breakdown on every run.
 
 **Residual risk: low.** An editor may still ask for cuts; the structure makes them easy.
@@ -165,11 +165,56 @@ These are not risks the analysis can retire; they need the authors.
   automated access), so the abstract limit, highlight count and reference style were taken
   from the journal's published practice and must be re-checked before submission.
 - The impact factor and JCR quartile could not be verified against Clarivate, and the
-  aggregator values seen disagree. The measured acceptance timeline (median 66 days from
-  receipt, n = 200 articles published in 2026) comes from publisher-deposited dates in
-  PubMed and is the one timing figure derived from primary data.
+  aggregator values seen disagree. A second attempt on 2026-12-23 against ScienceDirect,
+  SCImago and one aggregator returned HTTP 403 from all three. The measured acceptance
+  timeline (median 61 days from receipt, IQR 45-83, 64.6 % within 72 days, n = 899
+  research articles published in 2026) comes from publisher-deposited dates in PubMed and
+  is the one timing figure derived from primary data. On that sample the journal is the
+  fastest of the fifteen candidates PubMed can measure.
 - The suggested referees are named without contact details and must be verified.
 - Author names, affiliations, CRediT roles and funding statements are placeholders.
+
+## 8. Scope of the candidate grids
+
+**The risk.** A reviewer may object that the conclusions hold only for grids of classical
+chemometric pipelines, and that a neural model - the direction much of the spectroscopy
+literature has moved in - might behave differently, since the whole argument turns on how
+candidates are separated and correlated.
+
+**What was done.** A small feed-forward network was added to the candidate grid on two
+libraries, one regression and one classification, taking those grids to 18 candidates, and
+the whole protocol was re-run. The test is not vacuous: on the Québec library the
+cross-validated minimum selected a network on 6 of 8 held-out groups and networks made up
+69.2 % of all selections by all rules. The conclusion did not change - current practice
+deployed a pipeline with loss 0.1394 against 0.1329 for the best of the thirteen rules,
+and remained optimistic by 0.0040 loss units. On SERS the network was selected in 1.5 % of
+cases and lost to the regularised linear classifier; that is reported too. The first run
+of this variant stopped every fit on the iteration limit, so it was discarded and re-run
+with a limit that lets the early-stopping criterion operate.
+
+**Residual risk: moderate.** A small multilayer perceptron is not a convolutional network
+trained on raw spectra, and the manuscript says so in those terms rather than claiming the
+question is closed. A reviewer who wants that architecture tested is asking for something
+this compute budget cannot deliver, and the honest answer is that the framework can answer
+it and this study does not.
+
+## 9. Pooled figures in mixed units
+
+**The risk.** Several analyses run over every prediction problem, and those problems have
+losses on different scales - a clay content in g/kg is of order 100 while the rest are of
+order 0.1. A reviewer who notices a mean taken across them will distrust the analysis that
+produced it, and would be right to.
+
+**What was done.** Round 12 found three such places and corrected each. The group-count
+sweep is now summarised within problems, because its pooled version compared eleven
+problems at one end of the range with one problem at the other; the secondary rule
+comparison is ranked on a scale-free bound rather than on a mean of raw losses; the
+headroom analysis leads with fractions and marks its pooled means as mixed units; the
+interval widths are marked as comparable between rules but not as absolute magnitudes.
+
+**Residual risk: low.** The corrections strengthened the conclusions rather than weakening
+them - the within-problem group-count trend is cleaner than the pooled one was - but a
+reviewer may still want every pooled figure removed rather than qualified.
 
 ## What would change my assessment
 

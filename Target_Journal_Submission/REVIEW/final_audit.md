@@ -109,7 +109,7 @@ before the file was written. The rounds that changed the research rather than th
 - **#7** disclosure that the effective candidate count is bounded by G - 1, verified
   empirically and added as a test.
 - **#8** journal fit and the framing of the negative result.
-- **#9 (associate editor)** length: detailed material moved to supplementary Tables S1-S7
+- **#9 (associate editor)** length: detailed material moved to supplementary Tables S1-S10
   and Figure S1.
 - **#10** six corrections listed in that file, including the abstract's unqualified
   report of the best rule's gain and the raw-unit aggregation the full run exposed.
@@ -132,3 +132,50 @@ before the file was written. The rounds that changed the research rather than th
    abstract, declaration of generative-AI use.
 3. Verify the suggested referees and supply their contact details.
 4. Confirm the data-availability statement matches the journal's required wording.
+
+---
+
+## Addendum after review rounds 11 and 12 (2026-12-23)
+
+Two further adversarial rounds were run after the audit above. They are recorded in
+`review_11.md` and `review_12.md`; what follows is only what changed in the audit's own
+verdict.
+
+**Three defects were of a class the automated checks cannot reach.** The document builder
+was deleting the asterisks and underscores of mathematical notation, so `L*(k̂)` printed
+as `L(k̂)` and the three terms of the paper's own decomposition printed two different ways
+in consecutive sentences. A sentence asserted that the nearest-neighbour distances
+"confirm the grouping separates the data" directly after quoting, for one library,
+distances that say the opposite. A section attributed a sixty-fold change in loss to the
+number of validation groups when it was a change of which problems were averaged. In all
+three cases every number was correct and traceable, every cross-reference resolved, and
+the claim was still wrong. The lesson recorded here is that number-level auditing is
+necessary and not sufficient: the remaining class of error is a true number attached to a
+false sentence, and only reading catches it.
+
+**Three checks were added so these cannot recur silently:** `tests/test_markup.py` pins
+the notation and the emphasis rules; `tests/test_separation_claim.py` asserts that the
+wording of the separation claim agrees with the stored ratio for every shipped library;
+and the leakage audit now computes and stores a size-matched nearest-neighbour ratio, so
+the claim rests on a statistic that is not biased by pool size.
+
+**The evidence base grew and the verdict did not change.** A fifth library, a size-matched
+separation statistic, a validated diagnostic, a minimum-detectable-effect bound, an
+independent recomputation of the whole decomposition from the stored matrices, a
+two-tier aggregation check, eleven robustness variants including two that add a neural
+model family, and three problems at three seeds. The headline ordering - shift 23.1 %
+against selection 0.6 % of the median candidate's loss - holds on both aggregation tiers,
+leaving out any one problem, and under independent recomputation to an identity error of
+2.776e-17.
+
+**The journal record was strengthened on primary data.** The acceptance-timeline sample
+went from 200 to 899 dated articles after a silent truncation in the PubMed fetch was
+fixed; the median fell from 66 to 61 days and the share within 72 days rose to 64.6 %. On
+the enlarged samples the selected journal is the fastest of the fifteen candidates PubMed
+can measure. The impact factor and JCR quartile remain unverifiable from this environment,
+and are recorded as such rather than quoted from an aggregator.
+
+**Verdict unchanged: the package is internally consistent and its claims are supported by
+the results it ships.** What it cannot establish from here is unchanged too - the
+journal's bibliometric standing, the guide-for-authors details, and anything requiring the
+authors themselves.
