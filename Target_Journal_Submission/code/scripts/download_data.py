@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import sys
 import urllib.request
@@ -102,22 +103,54 @@ def main() -> int:
     ap.add_argument("--root", default="data_cache")
     ap.add_argument("--only", nargs="*", default=None)
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--checksums-only", action="store_true",
+                    help="skip downloading; only read what is already cached")
+    ap.add_argument("--write-checksums", metavar="PATH", default=None,
+                    help="write the checksum record as JSON to this path, so "
+                         "that a third party can confirm they obtained the "
+                         "same files from the archives")
     a = ap.parse_args()
 
     keys = a.only or list(FILES)
-    for key in keys:
-        print(f"[{key}]")
-        for url, fname in FILES[key]:
-            fetch(url, os.path.join(a.root, key, fname), a.force)
-        if key == "austrian_soil":
-            prepare_austrian(a.root)
-    print("\nchecksums (sha256, first 16 hex):")
+    if not a.checksums_only:
+        for key in keys:
+            print(f"[{key}]")
+            for url, fname in FILES[key]:
+                fetch(url, os.path.join(a.root, key, fname), a.force)
+            if key == "austrian_soil":
+                prepare_austrian(a.root)
+
+    record = {}
+    print("\nchecksums (sha256):")
     for key in keys:
         d = os.path.join(a.root, key)
         for fn in sorted(os.listdir(d)) if os.path.isdir(d) else []:
-            p = os.path.join(d, fn)
-            if os.path.isfile(p):
-                print(f"  {key}/{fn}: {sha256(p)[:16]}  {os.path.getsize(p)} bytes")
+            fp = os.path.join(d, fn)
+            if not os.path.isfile(fp):
+                continue
+            digest = sha256(fp)
+            record[f"{key}/{fn}"] = {"sha256": digest,
+                                     "bytes": os.path.getsize(fp)}
+            print(f"  {key}/{fn}: {digest[:16]}...  "
+                  f"{os.path.getsize(fp)} bytes")
+    if a.write_checksums:
+        # Files the pipeline derives from a download are marked, so a reader
+        # knows which digests they can compare against the archive directly
+        # and which depend on this repository's own preparation step.
+        derived = {"austrian_soil/austrian_soil.npz"}
+        for k in record:
+            record[k]["derived_by_this_repository"] = k in derived
+        os.makedirs(os.path.dirname(os.path.abspath(a.write_checksums)),
+                    exist_ok=True)
+        with open(a.write_checksums, "w") as fh:
+            json.dump({"files": record,
+                       "note": "sha256 of each cached input file. Entries "
+                               "marked derived_by_this_repository are produced "
+                               "by scripts/download_data.py from the archive "
+                               "download and will only match for a reader who "
+                               "runs the same preparation step."},
+                      fh, indent=1, sort_keys=True)
+        print(f"wrote {a.write_checksums}")
     return 0
 
 

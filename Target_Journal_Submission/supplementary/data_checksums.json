@@ -1,0 +1,50 @@
+{
+ "files": {
+  "austrian_soil/austrian_soil.npz": {
+   "bytes": 13159695,
+   "derived_by_this_repository": true,
+   "sha256": "26fdc8198bf7e759a0548e8ab43fd093caa3f71df5cf83591a7c95beec602f1e"
+  },
+  "austrian_soil/soil.xlsx": {
+   "bytes": 37442110,
+   "derived_by_this_repository": false,
+   "sha256": "481fbd73c7f2365db54605845112f521b1285b389b88578a741d920d9d02b82a"
+  },
+  "gas_drift/gas.zip": {
+   "bytes": 9989262,
+   "derived_by_this_repository": false,
+   "sha256": "91e8f466f202e7a093d657673ce47311c3e90416f7df3057966058961c351fe4"
+  },
+  "quebec_soil/Location_Details.csv": {
+   "bytes": 18699,
+   "derived_by_this_repository": false,
+   "sha256": "35bdf6cc75f88d9c94b491a6dfbd20984754034b4aae42dce6e2fd558d6ae3cf"
+  },
+  "quebec_soil/README.txt": {
+   "bytes": 9295,
+   "derived_by_this_repository": false,
+   "sha256": "4ea5ad98dc6b943a9aefd2f54f09ffc24de83b82eccbf888e85fe94d4709ee3d"
+  },
+  "quebec_soil/Series_Details.csv": {
+   "bytes": 7647,
+   "derived_by_this_repository": false,
+   "sha256": "63fa16c1d4b4f24a5bffdd581ae861053f53c7eb9437cb29fb4e649cb9efe80b"
+  },
+  "quebec_soil/Soil_Properties.csv": {
+   "bytes": 188168,
+   "derived_by_this_repository": false,
+   "sha256": "84fdfed1a87f9563ddca9d9a823725a8f7cf8727f5fa5050f6b4322aebffe0f6"
+  },
+  "quebec_soil/Spectra.csv": {
+   "bytes": 18574696,
+   "derived_by_this_repository": false,
+   "sha256": "a78c746e2d1840e4afa383a9128fb04996639133650ecd1ff61d0afc353f9ac8"
+  },
+  "sers_devices/sers.h5": {
+   "bytes": 331146504,
+   "derived_by_this_repository": false,
+   "sha256": "53c5375fe0e90d19abe50e6c091ee891d4cbfc7edc401080c0f43fbc6407d443"
+  }
+ },
+ "note": "sha256 of each cached input file. Entries marked derived_by_this_repository are produced by scripts/download_data.py from the archive download and will only match for a reader who runs the same preparation step."
+}

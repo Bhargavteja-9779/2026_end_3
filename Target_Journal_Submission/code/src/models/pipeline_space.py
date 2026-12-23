@@ -7,6 +7,8 @@ selection problem studied in this work.
 """
 from __future__ import annotations
 
+import inspect
+
 from dataclasses import dataclass
 from typing import Dict, List, Optional
 
@@ -82,6 +84,22 @@ class Candidate:
         return Pipeline(steps)
 
 
+_LOGREG_USES_ALPHA = "alpha" in inspect.signature(LogisticRegression).parameters
+
+
+def _logistic(C: float, seed):
+    """LogisticRegression with the penalty expressed for the installed version.
+
+    scikit-learn 1.10 deprecated ``C`` in favour of ``alpha = 1 / C`` (removal
+    in 1.14).  The two parameterisations are equivalent, so selecting on either
+    gives identical models; this keeps the code working on both.
+    """
+    kw = dict(max_iter=400, tol=1e-3, random_state=seed)
+    if _LOGREG_USES_ALPHA:
+        return LogisticRegression(alpha=1.0 / C, **kw)
+    return LogisticRegression(C=C, **kw)
+
+
 def _make_model(fam: str, prm: Dict[str, object], task: str, seed: int,
                 n_jobs: int):
     reg = task == "regression"
@@ -92,8 +110,7 @@ def _make_model(fam: str, prm: Dict[str, object], task: str, seed: int,
     if fam == "ridge":
         return Ridge(alpha=float(prm["alpha"]), random_state=None)
     if fam == "logreg":
-        return LogisticRegression(C=float(prm["C"]), max_iter=400, tol=1e-3,
-                                  random_state=seed)
+        return _logistic(float(prm["C"]), seed)
     if fam == "plsda":
         return Pipeline([
             ("pls", _PLSFeatures(int(prm["n_components"]))),

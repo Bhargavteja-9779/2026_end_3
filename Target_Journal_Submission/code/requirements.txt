@@ -1,0 +1,25 @@
+# Versions this study was executed with.  The analysis does not depend on these
+# exact versions, but they are pinned so that a reader can reproduce the
+# reported numbers bit-for-bit rather than approximately.
+#
+# One version matters for behaviour rather than reproducibility:
+# scikit-learn 1.10 deprecated LogisticRegression(C=...) in favour of
+# alpha = 1/C.  src/models/pipeline_space.py detects which parameterisation the
+# installed version takes and uses it, so the code runs on either; the two are
+# mathematically equivalent and were verified to give identical coefficients.
+numpy==2.5.3
+scipy==1.18.1
+scikit-learn==1.10.0
+pandas==3.0.5
+matplotlib==3.11.2
+joblib==1.6.0
+statsmodels==0.15.0
+h5py==3.16.0
+openpyxl
+requests
+
+# only needed to build the manuscript and cover letter
+python-docx==1.2.0
+
+# only needed to run the test suite
+pytest==9.1.1

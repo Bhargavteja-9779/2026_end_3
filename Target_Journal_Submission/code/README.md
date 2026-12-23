@@ -1,0 +1,129 @@
+# Reproducing this study
+
+Everything reported in the manuscript — every figure, table and number — is produced by
+the pipeline in this directory from four public datasets. No results are hand-entered:
+the manuscript text substitutes its numbers from the machine-generated files under
+`results/`, and the build fails rather than printing a stale or missing value.
+
+## 1. Environment
+
+```
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Python 3.13 was used; 3.10 or later should work. The study runs on CPU alone — no GPU is
+required or used. `joblib` parallelism is the only concurrency, controlled by `--n-jobs`.
+
+## 2. Data
+
+The four libraries are public and openly licensed. **None of them is redistributed
+here.** `scripts/download_data.py` fetches each from its original archive and prepares
+the Austrian library into a compact array:
+
+```
+python scripts/download_data.py --root ../../data_cache
+```
+
+| Key | Dataset | Licence | DOI |
+|---|---|---|---|
+| `gas_drift` | UCI Gas Sensor Array Drift | CC BY 4.0 | 10.24432/C5MK6M |
+| `austrian_soil` | Austrian NIR soil spectral library | CC BY 4.0 | 10.5281/zenodo.17941270 |
+| `quebec_soil` | SLiQ, Québec VNIR soil library | CC BY-SA 4.0 | 10.5281/zenodo.24120738 |
+| `sers_devices` | Multi-instrument SERS | CC BY 4.0 | 10.5281/zenodo.23372983 |
+
+To confirm you obtained the same bytes:
+
+```
+python scripts/download_data.py --root ../../data_cache --checksums-only
+```
+
+and compare with `../supplementary/data_checksums.json`. Entries marked
+`derived_by_this_repository` are produced by the preparation step rather than downloaded,
+so they match only for a reader who runs that step.
+
+## 3. Run
+
+```
+python run_all.py --mode quick                       # ~5 minutes, end-to-end smoke test
+python run_all.py --mode full --n-jobs 4 --secondary  # the reported study
+```
+
+`--mode quick` uses reduced grids and sample caps; it exercises every stage and is the
+right first command, but its numbers are **not** the reported ones. `--mode full` is what
+the manuscript reports. On four CPU cores the full run takes roughly three hours for the
+main stage plus about an hour for the remaining stages.
+
+Stages can be run selectively with `--stages`, in this order:
+
+| Stage | What it does | Output |
+|---|---|---|
+| `data` | loads each library, writes the inventory and the pre-training leakage audit | `dataset_inventory.json`, `problem_meta.json` |
+| `main` | the ground-truth protocol: for every held-out group, the loss of **every** candidate | `raw_results.csv`, `decomposition.csv`, `experiment_logs/` |
+| `sim` | the controlled simulation sweep | `simulation.csv` |
+| `seeds` | seed sensitivity on two problems | `seed_sensitivity.csv` |
+| `robust` | the robustness variants (block nesting, alternative groupings, grid size, spatial-block count, full spectral resolution) | `robustness.csv` |
+| `cost` | timing of the matrix and of each rule | `cost.json` |
+| `posthoc` | analyses that re-use the stored matrices and refit nothing | `alpha_sweep.csv`, `group_count_sweep.csv`, `instability_rank.csv`, `headroom.csv`, `separation.csv`, `analytical_context.csv` |
+| `stats` | all inference | `statistics.json` |
+| `figures` | every figure and table | `figures/`, `tables/` |
+
+A long run **resumes**: if a problem's stored matrices are already complete, the rules are
+re-applied to them instead of refitting. Selections, losses and the decomposition are
+reproduced exactly; bootstrap interval endpoints agree to about 1e-10 loss units because
+per-sample losses are stored as float32. Pass `--no-resume` to force refitting.
+
+## 4. Build the manuscript
+
+```
+python scripts/build_manuscript.py    --results ../results --figures ../figures --tables ../tables --out ../manuscript
+python scripts/build_supplementary.py --results ../results --figures ../figures --tables ../tables --out ../supplementary
+python scripts/build_cover_letter.py  --results ../results --out ../manuscript
+python scripts/write_manifest.py      --root ..
+```
+
+The manuscript builder refuses to produce a document if the abstract exceeds the
+journal's word limit, if a citation key is absent from the verified bibliography, if the
+results do not support the ordering claim the title makes, or if any selection rule beats
+current practice at the threshold the paper's central negative claim asserts it does not.
+It also prints the length breakdown — body prose, captions, reference list, table cells —
+on every run.
+
+Table files are named for their display number in the manuscript (`table1_datasets.csv` is
+Table 1), and those that appear only in the supplementary material carry an `S`
+(`tableS2_ablation.csv` is Table S2).
+
+## 5. Tests
+
+```
+python -m pytest tests -q
+```
+
+84 tests covering the preprocessing identities (SNV, MSC, derivatives, and the
+train-only MSC reference), the equality between per-sample and aggregate losses, the
+balanced-loss invariance, the properties of the effective candidate count, the behaviour
+of every selection rule at its limits, and the exactness of the oracle and of the
+Tibshirani–Tibshirani correction.
+
+## 6. Layout
+
+```
+run_all.py                  stage driver
+src/data/                   dataset loaders, grouping, leakage audit
+src/preprocessing/          SNV, MSC, Savitzky–Golay, detrend
+src/models/                 the candidate pipeline space
+src/selection/              every selection rule, including the baselines
+src/evaluation/             the ground-truth protocol and the simulation
+src/statistics/             inference, and the collector that feeds the manuscript
+src/visualization/          figures and tables
+scripts/                    data download, post-hoc analyses, document builders
+tests/                      the test suite
+```
+
+## 7. Determinism
+
+The master seed is 20260101 and is threaded through every resampling step: fold
+assignment, subsampling, the bootstraps, and the simulation. Re-running a stage on the
+same inputs reproduces its outputs. Two sources of benign variation are documented rather
+than hidden: the float32 storage noted above, and the fact that some scikit-learn solvers
+may differ in the last bits across BLAS builds.

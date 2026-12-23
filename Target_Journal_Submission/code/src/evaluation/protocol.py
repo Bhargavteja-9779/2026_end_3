@@ -45,6 +45,12 @@ class OuterResult:
     loss_in: np.ndarray
     loss_out: np.ndarray
     sample_loss: Optional[np.ndarray] = None
+    # per-sample losses of every candidate ON THE HELD-OUT GROUP.  These make
+    # an *honest* headroom estimate possible: the minimum of K measured losses
+    # is itself a lucky draw, so the oracle overstates what is attainable.
+    # Splitting the held-out group lets the best candidate be chosen on one
+    # half and scored on the other.
+    sample_loss_out: Optional[np.ndarray] = None
     fit_seconds: float = 0.0
     notes: Dict[str, object] = field(default_factory=dict)
 
@@ -171,11 +177,15 @@ def run_outer_group(ds: GroupedDataset, candidates: List[Candidate],
     # ---- truths: train on all inner (and on inner-train for the
     #      in-distribution holdout), evaluate every candidate
     loss_out = np.full(K, np.nan)
+    sample_loss_out = (np.full((len(out_idx), K), np.nan)
+                       if collect_sample_losses else None)
     preds_full = _fit_predict_group(candidates, task, seed, Xin, yin, [Xout])
     for c in candidates:
         p = preds_full[c.cid][0]
         if p is not None and len(p):
             loss_out[c.cid] = loss_fn(yout, p, task)
+            if collect_sample_losses:
+                sample_loss_out[:, c.cid] = per_sample_loss(yout, p, task)
 
     loss_in = np.full(K, np.nan)
     if len(te_in) and len(tr_in):
@@ -192,7 +202,8 @@ def run_outer_group(ds: GroupedDataset, candidates: List[Candidate],
         candidate_labels=labels, S_logo=S,
         inner_group_names=[str(g) for g in inner_groups],
         cv_rand=cv_rand, loss_in=loss_in, loss_out=loss_out,
-        sample_loss=sample_loss, fit_seconds=time.time() - t0,
+        sample_loss=sample_loss, sample_loss_out=sample_loss_out,
+        fit_seconds=time.time() - t0,
         notes={"n_in_dist_holdout": int(len(te_in)),
                "n_inner_groups": int(Gi),
                "in_dist_holdout_blocks": int(n_hold)},

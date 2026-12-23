@@ -140,9 +140,36 @@ def load_gas_drift(root: str) -> GroupedDataset:
     )
 
 
+# Concentration-like soil properties span orders of magnitude and are modelled
+# on a log scale, as is standard for soil spectroscopy.  pH is already a
+# logarithmic quantity and must not be transformed again; particle-size
+# fractions are bounded percentages and are left untransformed.
+_NO_LOG_EXACT = ("ph", "clay", "silt", "sand", "cec", "soc_to_clay_ratio",
+                 "fine_silt", "medium_silt", "coarse_silt", "fine_sand",
+                 "medium_sand", "coarse_sand", "very_fine_sand",
+                 "very_coarse_sand", "clay_in_suspension")
+_NO_LOG_PREFIX = ("ph_",)
+
+
+def _LOG_TARGET(target: str) -> bool:
+    """Whether this soil property is modelled on a log10 scale.
+
+    Matching is on the whole name or on an explicit "pH_" prefix: a bare "ph"
+    prefix would also catch "Phosphorus", which does need the transform.
+    """
+    t = target.lower()
+    return not (t in _NO_LOG_EXACT or t.startswith(_NO_LOG_PREFIX))
+
+
 def load_austrian_soil(root: str, target: str = "SOC",
-                       min_group_n: int = 60) -> GroupedDataset:
-    """Austrian NIR soil spectral library; groups = sampling campaign year."""
+                       min_group_n: int = 60,
+                       group_by: str = "year") -> GroupedDataset:
+    """Austrian NIR soil spectral library.
+
+    ``group_by='year'`` uses the sampling campaign year as the deployment group
+    (the primary analysis); ``group_by='zone'`` uses the Metzger environmental
+    zone, a geographic rather than temporal shift, used as a robustness check.
+    """
     npz = np.load(os.path.join(root, "austrian_soil", "austrian_soil.npz"),
                   allow_pickle=True)
     X = npz["X"].astype(np.float64)
@@ -151,25 +178,32 @@ def load_austrian_soil(root: str, target: str = "SOC",
     year = npz["meta__Sampling_year"]
     site = npz["meta__Experiment_number"].astype(np.float64)
 
+    zone = npz["meta__Environmental_zone"]
     ok = np.isfinite(y) & np.isfinite(site)
     yr_str = np.array([str(v) for v in year])
+    zn_str = np.array([str(v) for v in zone])
     ok &= np.array([s.isdigit() for s in yr_str])
-    X, y, yr_str, site = X[ok], y[ok], yr_str[ok], site[ok]
+    if group_by == "zone":
+        ok &= ~np.isin(zn_str, ["", "Unknown"])
+    X, y, yr_str, zn_str, site = X[ok], y[ok], yr_str[ok], zn_str[ok], site[ok]
 
-    uy, cy = np.unique(yr_str, return_counts=True)
-    keep_years = set(uy[cy >= min_group_n])
-    m = np.array([s in keep_years for s in yr_str])
-    X, y, yr_str, site = X[m], y[m], yr_str[m], site[m]
+    grp = yr_str if group_by == "year" else zn_str
+    ug, cg = np.unique(grp, return_counts=True)
+    keep = set(ug[cg >= min_group_n])
+    m = np.array([s in keep for s in grp])
+    X, y, grp, site = X[m], y[m], grp[m], site[m]
 
     # log-transform strongly right-skewed SOC, standard in soil spectroscopy
-    notes = {"spectral_range_nm": "680-2500 @ 1 nm"}
-    if target in ("SOC", "TN", "Phosphorus", "Labile_carbon", "CaCO3"):
+    notes = {"spectral_range_nm": "680-2500 @ 1 nm", "group_by": group_by}
+    if _LOG_TARGET(target):
         y = np.log10(np.clip(y, 1e-3, None))
         notes["target_transform"] = "log10"
+    meaning = (SOURCES["austrian_soil"]["group_meaning"] if group_by == "year"
+               else "Metzger environmental zone (geographic shift)")
     return GroupedDataset(
-        key="austrian_soil", X=X, y=y, groups=yr_str, task="regression",
+        key="austrian_soil", X=X, y=y, groups=grp, task="regression",
         target_name=target, blocks=site, feature_axis=wl,
-        group_meaning=SOURCES["austrian_soil"]["group_meaning"], notes=notes,
+        group_meaning=meaning, notes=notes,
     )
 
 
@@ -207,13 +241,17 @@ def load_quebec_soil(root: str, target: str = "SOM", n_blocks: int = 8,
             tval, xcf, ycf = float(tv), float(xc), float(yc)
         except ValueError:
             continue
-        if not np.isfinite(vals).all() or tval <= 0:
+        if not np.isfinite(vals).all():
+            continue
+        if _LOG_TARGET(target) and tval <= 0:
             continue
         Xs.append(vals); ys.append(tval); loc_ids.append(lid)
         coords.append((xcf, ycf))
 
     X = np.asarray(Xs, dtype=np.float64)
-    y = np.log10(np.asarray(ys, dtype=np.float64))
+    y = np.asarray(ys, dtype=np.float64)
+    if _LOG_TARGET(target):
+        y = np.log10(y)
     loc_ids = np.asarray(loc_ids)
     coords = np.asarray(coords, dtype=np.float64)
 
@@ -233,7 +271,8 @@ def load_quebec_soil(root: str, target: str = "SOM", n_blocks: int = 8,
         target_name=target, blocks=loc_ids, feature_axis=wl,
         group_meaning=SOURCES["quebec_soil"]["group_meaning"],
         notes={"spectral_range_nm": f"{wl.min():.0f}-{wl.max():.0f}",
-               "target_transform": "log10",
+               "target_transform": ("log10" if _LOG_TARGET(target)
+                                    else "none"),
                "blocking": f"KMeans({n_blocks}) on projected coordinates of unique locations"},
     )
 
@@ -274,6 +313,47 @@ def load_dataset(key: str, root: str, **kw) -> GroupedDataset:
     if key not in LOADERS:
         raise KeyError(f"unknown dataset {key}; have {sorted(LOADERS)}")
     return LOADERS[key](root, **kw)
+
+
+def enforce_block_nesting(ds: GroupedDataset) -> GroupedDataset:
+    """Drop samples so that every block lies in exactly one group.
+
+    In the Austrian library a sampling site (block) may be revisited in several
+    campaign years (groups).  Spectra of the same site in different years are
+    near-duplicates, so leaving them in place lets site information cross the
+    group boundary and *understates* the between-group shift.  This keeps, for
+    each straddling block, only the samples belonging to the group in which that
+    block has most samples (ties broken by the first group label).
+    """
+    keep = np.ones(ds.X.shape[0], dtype=bool)
+    for blk in np.unique(ds.blocks):
+        bi = np.where(ds.blocks == blk)[0]
+        gs = ds.groups[bi]
+        ug, counts = np.unique(gs, return_counts=True)
+        if len(ug) < 2:
+            continue
+        winner = ug[int(np.argmax(counts))]
+        keep[bi[gs != winner]] = False
+    idx = np.where(keep)[0]
+    return GroupedDataset(
+        key=ds.key, X=ds.X[idx], y=ds.y[idx], groups=ds.groups[idx],
+        task=ds.task, target_name=ds.target_name,
+        group_meaning=ds.group_meaning, blocks=ds.blocks[idx],
+        feature_axis=ds.feature_axis,
+        notes={**ds.notes, "block_nesting_enforced": "true",
+               "samples_dropped_for_nesting": str(int((~keep).sum()))},
+    )
+
+
+def regroup(ds: GroupedDataset, new_groups: np.ndarray,
+            group_meaning: str) -> GroupedDataset:
+    """Replace the deployment-group definition (for robustness analyses)."""
+    return GroupedDataset(
+        key=ds.key, X=ds.X, y=ds.y, groups=np.asarray(new_groups),
+        task=ds.task, target_name=ds.target_name, group_meaning=group_meaning,
+        blocks=ds.blocks, feature_axis=ds.feature_axis,
+        notes={**ds.notes, "regrouped": group_meaning},
+    )
 
 
 def bin_spectra(ds: GroupedDataset, factor: int) -> GroupedDataset:

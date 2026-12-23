@@ -31,7 +31,8 @@ import numpy as np
 
 from src.data.datasets import (LOADERS, SOURCES, bin_spectra, load_dataset,
                                subsample_grouped)
-from src.evaluation.experiment import (ABLATION_RULES, MAIN_RULES, run_dataset)
+from src.evaluation.experiment import (ABLATION_RULES, MAIN_RULES,
+                                        rebuild_dataset, run_dataset)
 from src.models.pipeline_space import build_candidates
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -44,7 +45,26 @@ N_CAP = {"quick": {"austrian_soil": 600, "quebec_soil": 793,
                    "sers_devices": 600, "gas_drift": 600},
          "full": {"austrian_soil": 1600, "quebec_soil": 793,
                   "sers_devices": 1600, "gas_drift": 1600}}
-DATASETS = ["gas_drift", "austrian_soil", "quebec_soil", "sers_devices"]
+# One *prediction problem* per row: a spectral library plus a target.  The
+# primary analysis uses one problem per library, so that no sample appears in
+# more than one unit; the secondary analysis adds further soil properties
+# measured on the same spectra, which raises the number of deployment groups
+# at the cost of sharing spectra between problems.  Confidence intervals for
+# the secondary analysis resample whole libraries, not units, so the shared
+# spectra cannot be mistaken for independent replication.
+#   key, loader, target, tier, library
+PROBLEMS = [
+    ("gas_drift",      "gas_drift",     None,         "primary",   "gas_drift"),
+    ("sers_devices",   "sers_devices",  None,         "primary",   "sers_devices"),
+    ("austrian_SOC",   "austrian_soil", "SOC",        "primary",   "austrian_soil"),
+    ("quebec_SOM",     "quebec_soil",   "SOM",        "primary",   "quebec_soil"),
+    ("austrian_pH",    "austrian_soil", "pH_CaCl2",   "secondary", "austrian_soil"),
+    ("austrian_P",     "austrian_soil", "Phosphorus", "secondary", "austrian_soil"),
+    ("quebec_clay",    "quebec_soil",   "Clay",       "secondary", "quebec_soil"),
+    ("quebec_pH",      "quebec_soil",   "pH_Water",   "secondary", "quebec_soil"),
+]
+PRIMARY_ONLY = [p for p in PROBLEMS if p[3] == "primary"]
+DATASETS = [p[1] for p in PRIMARY_ONLY]          # kept for the data stage
 MASTER_SEED = 20260101
 SEED_REPLICATES = [20260101, 20260202, 20260303]
 
@@ -65,15 +85,29 @@ def env_report() -> dict:
     }
 
 
-def get_dataset(key: str, root: str, mode: str, seed: int):
-    ds = load_dataset(key, root)
+def get_dataset(key: str, root: str, mode: str, seed: int, target=None):
+    ds = load_dataset(key, root, **({"target": target} if target else {}))
     ds = bin_spectra(ds, BIN_FACTOR.get(key, 1))
     ds = subsample_grouped(ds, N_CAP[mode][key], seed)
     return ds
 
 
+def get_problem(problem, root: str, mode: str, seed: int):
+    """Load one prediction problem and label it with its own key."""
+    pkey, loader, target, tier, library = problem
+    ds = get_dataset(loader, root, mode, seed, target=target)
+    ds.key = pkey
+    return ds
+
+
 def stage_data(args, out):
-    inv = {}
+    inv, meta = {}, {}
+    for problem in PROBLEMS:
+        pkey, loader, target, tier, library = problem
+        meta[pkey] = {"loader": loader, "target": target, "tier": tier,
+                      "library": library}
+    with open(os.path.join(out, "problem_meta.json"), "w") as fh:
+        json.dump(meta, fh, indent=2)
     for key in DATASETS:
         ds = get_dataset(key, args.data_root, args.mode, MASTER_SEED)
         s = ds.summary()
@@ -96,16 +130,28 @@ def stage_main(args, out):
     logdir = os.path.join(out, "experiment_logs")
     os.makedirs(logdir, exist_ok=True)
     all_rows, all_dec = [], []
-    for key in DATASETS:
-        ds = get_dataset(key, args.data_root, args.mode, MASTER_SEED)
+    problems = PROBLEMS if args.secondary else PRIMARY_ONLY
+    for problem in problems:
+        pkey, loader, target, tier, library = problem
+        ds = get_problem(problem, args.data_root, args.mode, MASTER_SEED)
         cands = build_candidates(ds.task, "full" if args.mode == "full" else "quick")
-        print(f"[main] {key}: {len(cands)} candidates, {ds.n_groups} groups, "
-              f"n={ds.X.shape[0]}, p={ds.X.shape[1]}")
+        print(f"[main] {pkey} ({tier}): {len(cands)} candidates, "
+              f"{ds.n_groups} groups, n={ds.X.shape[0]}, p={ds.X.shape[1]}",
+              flush=True)
         t0 = time.time()
-        pack = run_dataset(ds, cands, MASTER_SEED, logdir,
-                           rules=MAIN_RULES + ABLATION_RULES,
-                           n_jobs=args.n_jobs)
-        print(f"[main] {key} done in {time.time()-t0:.0f}s")
+        pack = None
+        if not args.no_resume:
+            pack = rebuild_dataset(ds, cands, MASTER_SEED, logdir,
+                                   rules=MAIN_RULES + ABLATION_RULES)
+        if pack is None:
+            pack = run_dataset(ds, cands, MASTER_SEED, logdir,
+                               rules=MAIN_RULES + ABLATION_RULES,
+                               n_jobs=args.n_jobs)
+            print(f"[main] {pkey} done in {time.time()-t0:.0f}s", flush=True)
+        for r in pack["rows"]:
+            r["tier"], r["library"] = tier, library
+        for d in pack["decomp"]:
+            d["tier"], d["library"] = tier, library
         all_rows.extend(pack["rows"])
         all_dec.extend(pack["decomp"])
     pd.DataFrame(all_rows).to_csv(os.path.join(out, "raw_results.csv"), index=False)
@@ -126,10 +172,13 @@ def stage_seeds(args, out):
     import pandas as pd
     logdir = os.path.join(out, "experiment_logs")
     rows = []
-    keys = ["quebec_soil", "sers_devices"] if args.mode == "full" else ["quebec_soil"]
-    for key in keys:
+    picks = ([pr for pr in PROBLEMS if pr[0] in ("quebec_SOM", "sers_devices")]
+             if args.mode == "full"
+             else [pr for pr in PROBLEMS if pr[0] == "quebec_SOM"])
+    for problem in picks:
+        key = problem[0]
         for sd in SEED_REPLICATES:
-            ds = get_dataset(key, args.data_root, args.mode, sd)
+            ds = get_problem(problem, args.data_root, args.mode, sd)
             cands = build_candidates(ds.task, "full" if args.mode == "full" else "quick")
             pack = run_dataset(ds, cands, sd, logdir, rules=MAIN_RULES,
                                n_jobs=args.n_jobs, tag="seedrep")
@@ -138,6 +187,141 @@ def stage_seeds(args, out):
             rows.extend(pack["rows"])
             print(f"[seeds] {key} seed={sd} done")
     pd.DataFrame(rows).to_csv(os.path.join(out, "seed_replicates.csv"), index=False)
+
+
+def stage_robust(args, out):
+    """E9: robustness of the conclusions to design choices that could be
+    challenged - imperfect block nesting, an alternative group definition, a
+    different regression target, and a coarser/finer candidate grid."""
+    import pandas as pd
+    from src.data.datasets import enforce_block_nesting
+    logdir = os.path.join(out, "experiment_logs")
+    rows, dec = [], []
+
+    def go(ds, tag, grid="full"):
+        cands = build_candidates(ds.task, grid if args.mode == "full" else "quick")
+        print(f"[robust] {tag}: n={ds.X.shape[0]} G={ds.n_groups} K={len(cands)}")
+        pack = run_dataset(ds, cands, MASTER_SEED, logdir, rules=MAIN_RULES,
+                           n_jobs=args.n_jobs, tag=tag)
+        for r in pack["rows"]:
+            r["variant"] = tag
+        for dd in pack["decomp"]:
+            dd["variant"] = tag
+        rows.extend(pack["rows"]); dec.extend(pack["decomp"])
+
+    from src.data.datasets import load_dataset as _ld
+
+    # (a) Austrian library with every sampling site forced into one campaign year
+    ds = bin_spectra(_ld("austrian_soil", args.data_root), BIN_FACTOR["austrian_soil"])
+    ds = enforce_block_nesting(ds)
+    ds = subsample_grouped(ds, N_CAP[args.mode]["austrian_soil"], MASTER_SEED)
+    go(ds, "austrian_nested_blocks")
+
+    # (b) Austrian library grouped by environmental zone instead of year
+    ds = bin_spectra(_ld("austrian_soil", args.data_root, group_by="zone"),
+                     BIN_FACTOR["austrian_soil"])
+    ds = subsample_grouped(ds, N_CAP[args.mode]["austrian_soil"], MASTER_SEED)
+    go(ds, "austrian_zone_groups")
+
+    # (c) a different soil property (pH is not log-transformed)
+    ds = bin_spectra(_ld("austrian_soil", args.data_root, target="pH_CaCl2"),
+                     BIN_FACTOR["austrian_soil"])
+    ds = subsample_grouped(ds, N_CAP[args.mode]["austrian_soil"], MASTER_SEED)
+    go(ds, "austrian_pH_target")
+
+    # (d) a deliberately small candidate grid, to test the K dependence on real data
+    for key in ["quebec_soil", "sers_devices"]:
+        ds = get_dataset(key, args.data_root, args.mode, MASTER_SEED)
+        go(ds, f"{key}_small_grid", grid="quick")
+
+    # (e) a different number of spatial blocks for the Quebec library, because
+    #     the number of blocks is a modelling choice rather than a property of
+    #     the data and a reviewer is entitled to ask whether it drives anything
+    for nb in (4, 12):
+        ds = bin_spectra(_ld("quebec_soil", args.data_root, n_blocks=nb),
+                         BIN_FACTOR["quebec_soil"])
+        ds = subsample_grouped(ds, N_CAP[args.mode]["quebec_soil"], MASTER_SEED)
+        go(ds, f"quebec_{nb}_blocks", grid="quick")
+
+    # (f) full spectral resolution, to test whether the declared compute budget
+    #     (adjacent-channel averaging) is what produces the null results.  The
+    #     Quebec library is used because it is small enough to run unbinned, and
+    #     the reduced grid keeps the cost of 2151 variables affordable.
+    ds = _ld("quebec_soil", args.data_root)
+    ds = subsample_grouped(ds, N_CAP[args.mode]["quebec_soil"], MASTER_SEED)
+    go(ds, "quebec_no_binning", grid="quick")
+
+    pd.DataFrame(rows).to_csv(os.path.join(out, "robustness.csv"), index=False)
+    pd.DataFrame(dec).to_csv(os.path.join(out, "robustness_decomposition.csv"),
+                             index=False)
+    print(f"[robust] wrote {len(rows)} rows")
+
+
+def stage_cost(args, out):
+    """E8: what each selection rule costs once the loss matrix exists, and what
+    the matrix itself costs, so the overhead of the proposal can be judged."""
+    import json as _json
+    import time as _time
+
+    import numpy as _np
+    from src.selection.rules import RULES
+
+    logdir = os.path.join(out, "experiment_logs")
+    rec = {"per_rule_seconds": {}, "matrix_seconds": {}, "notes": {}}
+    for key in [pr[0] for pr in PROBLEMS]:
+        p = os.path.join(logdir, f"raw_{key}_seed{MASTER_SEED}.json")
+        if not os.path.exists(p):
+            continue
+        with open(p) as fh:
+            blob = _json.load(fh)
+        fits = [o["fit_seconds"] for o in blob["outer"]]
+        rec["matrix_seconds"][key] = {
+            "mean_per_held_out_group": float(_np.mean(fits)),
+            "total": float(_np.sum(fits)),
+            "n_groups": len(fits),
+            "n_candidates": len(blob["candidate_labels"]),
+        }
+        S = _np.array(blob["outer"][0]["S_logo"], dtype=float)
+        nested = _np.array([S[g, int(_np.argmin(_np.delete(S, g, 0).mean(0)))]
+                            for g in range(S.shape[0])])
+        sl = None
+        for name in MAIN_RULES + ABLATION_RULES:
+            reps = 20 if name != "bbc_sample" else 3
+            t0 = _time.time()
+            for _ in range(reps):
+                RULES[name](S, complexity=_np.arange(S.shape[1], dtype=float),
+                            sample_losses=sl, seed=0, task=blob["dataset_summary"]["task"],
+                            nested_outer=nested, oracle_losses=None)
+            rec["per_rule_seconds"].setdefault(name, {})[key] = (
+                (_time.time() - t0) / reps)
+    rec["notes"]["interpretation"] = (
+        "matrix_seconds is the cost of building the group-by-candidate loss "
+        "matrix (shared by every rule). per_rule_seconds is the additional cost "
+        "of a rule once that matrix exists. A nested leave-one-group-out CV "
+        "implemented by refitting would instead multiply matrix_seconds by the "
+        "number of inner groups.")
+    with open(os.path.join(out, "computational_cost.json"), "w") as fh:
+        _json.dump(rec, fh, indent=2)
+    print("[cost] wrote computational_cost.json")
+
+
+def stage_posthoc(args, out):
+    """Analyses that re-use the stored loss matrices and refit nothing."""
+    sys.path.insert(0, os.path.join(HERE, "scripts"))
+    import posthoc_analyses as ph
+
+    for name, fn, csv in (
+            ("alpha", ph.alpha_sweep, "alpha_sweep.csv"),
+            ("groups", ph.group_count_sweep, "group_count_sweep.csv"),
+            ("instability", ph.instability_table, "instability_rank.csv"),
+            ("headroom", ph.headroom, "headroom.csv"),
+            ("separation", ph.separation, "separation.csv"),
+            ("context", ph.analytical_context, "analytical_context.csv")):
+        t0 = time.time()
+        df = fn(out)
+        df.to_csv(os.path.join(out, csv), index=False)
+        print(f"[posthoc] {csv}: {len(df)} rows in {time.time() - t0:.0f}s",
+              flush=True)
 
 
 def stage_stats(args, out):
@@ -152,7 +336,9 @@ def stage_figures(args, out):
 
 
 STAGES = {"data": stage_data, "main": stage_main, "sim": stage_sim,
-          "seeds": stage_seeds, "stats": stage_stats, "figures": stage_figures}
+          "seeds": stage_seeds, "robust": stage_robust, "cost": stage_cost,
+          "posthoc": stage_posthoc, "stats": stage_stats,
+          "figures": stage_figures}
 
 
 def main() -> int:
@@ -162,6 +348,13 @@ def main() -> int:
     ap.add_argument("--out", default=os.path.join(HERE, "..", "results"))
     ap.add_argument("--data-root", default=os.path.join(HERE, "..", "..", "data_cache"))
     ap.add_argument("--n-jobs", type=int, default=max(1, (os.cpu_count() or 2) - 1))
+    ap.add_argument("--secondary", action="store_true",
+                    help="also run the secondary prediction problems (extra "
+                         "soil properties measured on the same spectra)")
+    ap.add_argument("--no-resume", action="store_true",
+                    help="refit every problem even if a complete stored result "
+                         "already exists for it (by default a run resumes from "
+                         "the stored loss matrices, which is exact)")
     a = ap.parse_args()
 
     out = os.path.abspath(a.out)

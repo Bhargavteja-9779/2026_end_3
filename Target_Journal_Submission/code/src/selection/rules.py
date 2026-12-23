@@ -143,7 +143,8 @@ def tt_correct(S: np.ndarray, **kw) -> SelectionResult:
 
 @register_rule("bbc_sample")
 def bbc_sample(S: np.ndarray, sample_losses: Optional[np.ndarray] = None,
-               n_boot: int = 500, seed: int = 0, **kw) -> SelectionResult:
+               n_boot: int = 500, seed: int = 0, alpha: float = 0.10,
+               **kw) -> SelectionResult:
     """Bootstrap Bias Corrected CV (Tsamardinos et al., 2018), sample level.
 
     Resamples *samples* of the pooled out-of-fold prediction matrix, re-runs
@@ -170,18 +171,18 @@ def bbc_sample(S: np.ndarray, sample_losses: Optional[np.ndarray] = None,
         return SelectionResult(k, float(mean[k]))
     est = np.asarray(est)
     val = float(est.mean())
+    qs = [alpha / 2.0, 1.0 - alpha / 2.0]
     if kw.get("task") == "regression":
         val = float(np.sqrt(max(val, 0.0)))     # per-sample losses are squared
-        lo, hi = (float(np.sqrt(max(q, 0.0)))
-                  for q in np.quantile(est, [0.025, 0.975]))
+        lo, hi = (float(np.sqrt(max(q, 0.0))) for q in np.quantile(est, qs))
     else:
-        lo, hi = (float(q) for q in np.quantile(est, [0.025, 0.975]))
+        lo, hi = (float(q) for q in np.quantile(est, qs))
     return SelectionResult(k, val, lo, hi)
 
 
 @register_rule("bbc_group")
 def bbc_group(S: np.ndarray, n_boot: int = 2000, seed: int = 0,
-              **kw) -> SelectionResult:
+              alpha: float = 0.10, **kw) -> SelectionResult:
     """Group-level analogue of BBC-CV: bootstrap whole groups.
 
     This is the natural fix a careful analyst would apply when samples are not
@@ -206,14 +207,14 @@ def bbc_group(S: np.ndarray, n_boot: int = 2000, seed: int = 0,
     if not est:
         return SelectionResult(k, float(mean[k]))
     est = np.asarray(est)
-    lo, hi = np.quantile(est, [0.025, 0.975])
+    lo, hi = np.quantile(est, [alpha / 2.0, 1.0 - alpha / 2.0])
     return SelectionResult(k, float(est.mean()), float(lo), float(hi),
                            diagnostics={"n_oob_draws": float(len(est))})
 
 
 @register_rule("nested_logo")
 def nested_logo(S: np.ndarray, nested_outer: Optional[np.ndarray] = None,
-                **kw) -> SelectionResult:
+                alpha: float = 0.10, **kw) -> SelectionResult:
     """Nested leave-one-group-out CV.
 
     ``nested_outer[g]`` is the loss on held-out inner group ``g`` of the
@@ -231,8 +232,11 @@ def nested_logo(S: np.ndarray, nested_outer: Optional[np.ndarray] = None,
         return SelectionResult(k, float(mean[k]))
     m = float(no.mean())
     se = float(no.std(ddof=1) / np.sqrt(len(no))) if len(no) > 1 else float("nan")
-    return SelectionResult(k, m, m - 1.96 * se if np.isfinite(se) else None,
-                           m + 1.96 * se if np.isfinite(se) else None)
+    if not np.isfinite(se):
+        return SelectionResult(k, m)
+    from scipy import stats
+    z = float(stats.t.ppf(1.0 - alpha / 2.0, df=max(len(no) - 1, 1)))
+    return SelectionResult(k, m, m - z * se, m + z * se)
 
 
 @register_rule("oracle")
@@ -403,3 +407,80 @@ def geb_naive_keff(S: np.ndarray, alpha: float = 0.10, **kw) -> SelectionResult:
     z = float(stats.t.ppf(1.0 - alpha / 2.0, df=max(G - 1, 1)))
     est = float(mu_eb[k])
     return SelectionResult(k, est, est - z * pred_sd, est + z * pred_sd)
+
+
+# --------------------------------------------------------------------------
+# group-robust criteria
+#
+# If selecting the lowest mean group loss favours group-fragile pipelines, the
+# obvious repair is to select on a criterion that penalises instability
+# directly.  These rules make that family explicit so the claim can be tested
+# rather than asserted.  All of them read the same matrix S and cost
+# microseconds; none of them needs a model to be refitted.
+# --------------------------------------------------------------------------
+
+def _predictive_interval(S: np.ndarray, k: int, alpha: float) -> SelectionResult:
+    """Mean group loss of candidate ``k`` with a t interval for a new group."""
+    G = S.shape[0]
+    col = S[:, k]
+    m = float(col.mean())
+    sd = float(col.std(ddof=1)) if G > 1 else float("nan")
+    if not np.isfinite(sd):
+        return SelectionResult(k, m)
+    from scipy import stats
+    z = float(stats.t.ppf(1.0 - alpha / 2.0, df=max(G - 1, 1)))
+    half = z * sd * np.sqrt(1.0 + 1.0 / G)       # predictive, not for the mean
+    return SelectionResult(k, m, m - half, m + half,
+                           diagnostics={"group_sd_selected": sd})
+
+
+def _sd_penalty_rule(lam: float):
+    def rule(S: np.ndarray, alpha: float = 0.10, **kw) -> SelectionResult:
+        S = np.asarray(S, dtype=float)
+        G = S.shape[0]
+        if G < 2:
+            return cv_argmin(S, **kw)
+        crit = S.mean(axis=0) + lam * S.std(axis=0, ddof=1)
+        return _predictive_interval(S, int(np.argmin(crit)), alpha)
+    rule.__name__ = f"sd_penalty_{lam}"
+    rule.__doc__ = (
+        f"Select argmin of mean + {lam} x between-group standard deviation.\n\n"
+        "A direct, assumption-free way to prefer pipelines that transfer\n"
+        "stably: it trades expected loss against group-to-group variability at\n"
+        "a fixed exchange rate instead of estimating a shrinkage weight.")
+    return rule
+
+
+for _lam in (0.25, 0.5, 1.0):
+    register_rule(f"sd_penalty_{_lam:g}")(_sd_penalty_rule(_lam))
+
+
+@register_rule("worst_group")
+def worst_group(S: np.ndarray, alpha: float = 0.10, **kw) -> SelectionResult:
+    """Minimax over groups: select the candidate with the best worst group.
+
+    The distributionally-robust choice.  With few groups the maximum is a noisy
+    statistic, which is precisely why it needs testing rather than assuming.
+    """
+    S = np.asarray(S, dtype=float)
+    return _predictive_interval(S, int(np.argmin(S.max(axis=0))), alpha)
+
+
+@register_rule("median_group")
+def median_group(S: np.ndarray, alpha: float = 0.10, **kw) -> SelectionResult:
+    """Select the best median group loss: robust to one anomalous group."""
+    S = np.asarray(S, dtype=float)
+    return _predictive_interval(S, int(np.argmin(np.median(S, axis=0))), alpha)
+
+
+@register_rule("rank_mean")
+def rank_mean(S: np.ndarray, alpha: float = 0.10, **kw) -> SelectionResult:
+    """Select the best mean *rank* across groups.
+
+    Scale-free aggregation: a candidate must be consistently well placed rather
+    than excellent on the groups that happen to be easy for it.
+    """
+    from scipy import stats as _st
+    S = np.asarray(S, dtype=float)
+    ranks = _st.rankdata(S, axis=1).mean(axis=0)
+    return _predictive_interval(S, int(np.argmin(ranks)), alpha)

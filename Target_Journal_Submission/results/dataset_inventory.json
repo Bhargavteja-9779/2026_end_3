@@ -56,6 +56,74 @@
       "groups_missing_at_least_one_class": 3
     }
   },
+  "sers_devices": {
+    "key": "sers_devices",
+    "n_samples": 1600,
+    "n_features": 350,
+    "task": "classification",
+    "target": "analyte_class",
+    "n_groups": 5,
+    "group_meaning": "Raman spectrometer (5 devices)",
+    "group_sizes": {
+      "Enwave": 257,
+      "Fdefender": 92,
+      "RID": 654,
+      "Renishaw": 269,
+      "Tec5": 328
+    },
+    "n_blocks": 1600,
+    "n_classes": 20,
+    "class_counts": {
+      "0": 116,
+      "1": 55,
+      "2": 220,
+      "3": 108,
+      "4": 140,
+      "5": 174,
+      "6": 120,
+      "7": 86,
+      "8": 35,
+      "9": 39,
+      "10": 35,
+      "11": 31,
+      "12": 35,
+      "13": 194,
+      "14": 38,
+      "15": 31,
+      "16": 37,
+      "17": 33,
+      "18": 38,
+      "19": 35
+    },
+    "source": {
+      "name": "Multi-Instrument SERS Dataset",
+      "url": "https://zenodo.org/records/23372983/files/SERS_D2DNet_Dataset.h5?download=1",
+      "doi": "10.5281/zenodo.23372983",
+      "license": "CC BY 4.0",
+      "group_meaning": "Raman spectrometer (5 devices)",
+      "task": "classification"
+    },
+    "notes": {
+      "n_wavenumbers": "1400",
+      "spectral_binning_factor": "4",
+      "n_features_after_binning": "350",
+      "subsampled_to": "1600",
+      "subsample_seed": "20260101"
+    },
+    "fingerprint": "d1d351559cacb735",
+    "leakage_audit": {
+      "n_samples": 1600,
+      "exact_duplicate_row_groups": 0,
+      "rows_in_duplicate_groups": 0,
+      "rows_in_cross_group_duplicate_groups": 0,
+      "blocks_straddling_groups": 0,
+      "n_blocks": 1600,
+      "median_nn_distance_within_group": 3.2250287933938475,
+      "median_nn_distance_across_groups": 7.609193881576298,
+      "label_shift_max_abs_dev_from_pooled": 0.15474564734236074,
+      "groups_missing_at_least_one_class": 0
+    }
+  },
   "austrian_soil": {
     "key": "austrian_soil",
     "n_samples": 1608,
@@ -89,6 +157,7 @@
     },
     "notes": {
       "spectral_range_nm": "680-2500 @ 1 nm",
+      "group_by": "year",
       "target_transform": "log10",
       "spectral_binning_factor": "5",
       "n_features_after_binning": "364",
@@ -169,74 +238,6 @@
       ],
       "target_between_group_sd": 0.10731595460088618,
       "target_pooled_sd": 0.28148679114404196
-    }
-  },
-  "sers_devices": {
-    "key": "sers_devices",
-    "n_samples": 1600,
-    "n_features": 350,
-    "task": "classification",
-    "target": "analyte_class",
-    "n_groups": 5,
-    "group_meaning": "Raman spectrometer (5 devices)",
-    "group_sizes": {
-      "Enwave": 257,
-      "Fdefender": 92,
-      "RID": 654,
-      "Renishaw": 269,
-      "Tec5": 328
-    },
-    "n_blocks": 1600,
-    "n_classes": 20,
-    "class_counts": {
-      "0": 116,
-      "1": 55,
-      "2": 220,
-      "3": 108,
-      "4": 140,
-      "5": 174,
-      "6": 120,
-      "7": 86,
-      "8": 35,
-      "9": 39,
-      "10": 35,
-      "11": 31,
-      "12": 35,
-      "13": 194,
-      "14": 38,
-      "15": 31,
-      "16": 37,
-      "17": 33,
-      "18": 38,
-      "19": 35
-    },
-    "source": {
-      "name": "Multi-Instrument SERS Dataset",
-      "url": "https://zenodo.org/records/23372983/files/SERS_D2DNet_Dataset.h5?download=1",
-      "doi": "10.5281/zenodo.23372983",
-      "license": "CC BY 4.0",
-      "group_meaning": "Raman spectrometer (5 devices)",
-      "task": "classification"
-    },
-    "notes": {
-      "n_wavenumbers": "1400",
-      "spectral_binning_factor": "4",
-      "n_features_after_binning": "350",
-      "subsampled_to": "1600",
-      "subsample_seed": "20260101"
-    },
-    "fingerprint": "d1d351559cacb735",
-    "leakage_audit": {
-      "n_samples": 1600,
-      "exact_duplicate_row_groups": 0,
-      "rows_in_duplicate_groups": 0,
-      "rows_in_cross_group_duplicate_groups": 0,
-      "blocks_straddling_groups": 0,
-      "n_blocks": 1600,
-      "median_nn_distance_within_group": 3.2250287933938475,
-      "median_nn_distance_across_groups": 7.609193881576298,
-      "label_shift_max_abs_dev_from_pooled": 0.15474564734236074,
-      "groups_missing_at_least_one_class": 0
     }
   }
 }

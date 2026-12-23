@@ -1,0 +1,50 @@
+{
+  "gas_drift": {
+    "loader": "gas_drift",
+    "target": null,
+    "tier": "primary",
+    "library": "gas_drift"
+  },
+  "sers_devices": {
+    "loader": "sers_devices",
+    "target": null,
+    "tier": "primary",
+    "library": "sers_devices"
+  },
+  "austrian_SOC": {
+    "loader": "austrian_soil",
+    "target": "SOC",
+    "tier": "primary",
+    "library": "austrian_soil"
+  },
+  "quebec_SOM": {
+    "loader": "quebec_soil",
+    "target": "SOM",
+    "tier": "primary",
+    "library": "quebec_soil"
+  },
+  "austrian_pH": {
+    "loader": "austrian_soil",
+    "target": "pH_CaCl2",
+    "tier": "secondary",
+    "library": "austrian_soil"
+  },
+  "austrian_P": {
+    "loader": "austrian_soil",
+    "target": "Phosphorus",
+    "tier": "secondary",
+    "library": "austrian_soil"
+  },
+  "quebec_clay": {
+    "loader": "quebec_soil",
+    "target": "Clay",
+    "tier": "secondary",
+    "library": "quebec_soil"
+  },
+  "quebec_pH": {
+    "loader": "quebec_soil",
+    "target": "pH_Water",
+    "tier": "secondary",
+    "library": "quebec_soil"
+  }
+}

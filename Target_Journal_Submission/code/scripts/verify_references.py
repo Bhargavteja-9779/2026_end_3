@@ -40,9 +40,9 @@ WANTED: Dict[str, tuple] = {
     "vabalas2019": ("Machine learning algorithm validation with a limited sample size", 2019),
     # --- chemometric validation practice
     "kucheryavskiy2023": ("Procrustes cross-validation of multivariate regression models", 2023),
-    "rodionova2025": ("The importance of choosing a proper validation strategy in predictive models. Part 2: Recipes for (avoiding) overfitting", None),
-    "schmidinger2025leak": ("Being aware of data leakage and cross-validation scaling in chemometric model validation", None),
-    "schmidinger2025review": ("How are chemometric models validated? A systematic review of linear regression models for NIRS data", None),
+    "lopez2026": ("The importance of choosing a proper validation strategy in predictive models. Part 2: Recipes for (avoiding) overfitting", None),
+    "kiraly2025": ("Being aware of data leakage and cross-validation scaling in chemometric model validation", None),
+    "ezenarro2025": ("How are chemometric models validated? A systematic review of linear regression models for NIRS data", None),
     # --- preprocessing
     "savitzky1964": ("Smoothing and Differentiation of Data by Simplified Least Squares Procedures", 1964),
     "barnes1989": ("Standard Normal Variate Transformation and De-trending of Near-Infrared Diffuse Reflectance Spectra", 1989),

@@ -1,0 +1,445 @@
+#!/usr/bin/env python3
+"""Build the submission DOCX for Analytica Chimica Acta from the result files.
+
+Every quantitative statement in the text is substituted from
+``results/statistics.json`` via ``src.statistics.report_values.collect``; the
+builder has no hard-coded experimental numbers, so the manuscript cannot drift
+away from the experiments.
+
+Usage:  python scripts/build_manuscript.py --results ../results --out ../manuscript
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import sys
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, _HERE)                      # sibling script modules
+sys.path.insert(0, os.path.join(_HERE, ".."))  # the src package
+
+from docx import Document
+from docx.enum.section import WD_SECTION
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Cm, Pt, RGBColor
+
+from src.statistics.report_values import collect
+
+SERIF = "Times New Roman"
+
+
+# --------------------------------------------------------------------------
+# docx helpers
+# --------------------------------------------------------------------------
+
+def _set_base_style(doc: Document):
+    st = doc.styles["Normal"]
+    st.font.name = SERIF
+    st.font.size = Pt(12)
+    st.paragraph_format.line_spacing = 2.0
+    st.paragraph_format.space_after = Pt(0)
+    rpr = st.element.get_or_add_rPr()
+    rf = rpr.find(qn("w:rFonts"))
+    if rf is None:
+        rf = OxmlElement("w:rFonts")
+        rpr.append(rf)
+    for a in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):
+        rf.set(qn(a), SERIF)
+
+
+def _line_numbers(section):
+    """Elsevier asks for continuous line numbering in submitted manuscripts."""
+    sp = section._sectPr
+    ln = OxmlElement("w:lnNumType")
+    ln.set(qn("w:countBy"), "1")
+    ln.set(qn("w:restart"), "continuous")
+    ln.set(qn("w:distance"), "360")
+    sp.append(ln)
+
+
+def _page_numbers(section):
+    p = section.footer.paragraphs[0]
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = p.add_run()
+    for instr in ("begin", "PAGE", "end"):
+        el = OxmlElement("w:fldChar") if instr != "PAGE" else OxmlElement("w:instrText")
+        if instr == "PAGE":
+            el.set(qn("xml:space"), "preserve")
+            el.text = " PAGE "
+        else:
+            el.set(qn("w:fldCharType"), instr)
+        r._r.append(el)
+    r.font.name = SERIF
+    r.font.size = Pt(11)
+
+
+def h(doc, text, level=1, space_before=12):
+    p = doc.add_paragraph()
+    p.paragraph_format.space_before = Pt(space_before)
+    p.paragraph_format.space_after = Pt(2)
+    p.paragraph_format.line_spacing = 2.0
+    p.paragraph_format.keep_with_next = True
+    r = p.add_run(text)
+    r.bold = True
+    r.font.name = SERIF
+    r.font.size = Pt(13 if level == 1 else 12)
+    r.italic = level >= 3
+    return p
+
+
+_MD = re.compile(r"(\*\*[^*]+\*\*|\*[^*]+\*|_[^_]+_)")
+
+
+def para(doc, text, indent=False, size=12, spacing=2.0, align=None,
+         space_after=0, italic=False):
+    """Paragraph with lightweight **bold** / *italic* markup."""
+    p = doc.add_paragraph()
+    pf = p.paragraph_format
+    pf.line_spacing = spacing
+    pf.space_after = Pt(space_after)
+    if indent:
+        pf.first_line_indent = Cm(0.5)
+    if align:
+        p.alignment = align
+    for tok in _MD.split(text):
+        if not tok:
+            continue
+        r = p.add_run()
+        if tok.startswith("**") and tok.endswith("**"):
+            r.text, r.bold = tok[2:-2], True
+        elif (tok.startswith("*") and tok.endswith("*")) or \
+             (tok.startswith("_") and tok.endswith("_")):
+            r.text, r.italic = tok[1:-1], True
+        else:
+            r.text = tok
+        r.font.name = SERIF
+        r.font.size = Pt(size)
+        if italic:
+            r.italic = True
+    return p
+
+
+def bullet(doc, text, size=12):
+    p = doc.add_paragraph(style="List Bullet")
+    p.paragraph_format.line_spacing = 1.5
+    p.paragraph_format.space_after = Pt(2)
+    for tok in _MD.split(text):
+        if not tok:
+            continue
+        r = p.add_run()
+        if tok.startswith("**") and tok.endswith("**"):
+            r.text, r.bold = tok[2:-2], True
+        elif tok.startswith("*") and tok.endswith("*"):
+            r.text, r.italic = tok[1:-1], True
+        else:
+            r.text = tok
+        r.font.name = SERIF
+        r.font.size = Pt(size)
+    return p
+
+
+def equation(doc, text, number):
+    """Centred display equation with a right-aligned number."""
+    p = doc.add_paragraph()
+    p.paragraph_format.space_before = Pt(6)
+    p.paragraph_format.space_after = Pt(6)
+    p.paragraph_format.line_spacing = 1.5
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = p.add_run(text)
+    r.font.name = "Cambria Math"
+    r.font.size = Pt(12)
+    r.italic = True
+    t = p.add_run(f"\t({number})")
+    t.font.name = SERIF
+    t.font.size = Pt(12)
+    tabs = p.paragraph_format.tab_stops
+    tabs.add_tab_stop(Cm(16.0))
+    return p
+
+
+def caption(doc, text, size=11):
+    p = doc.add_paragraph()
+    p.paragraph_format.line_spacing = 1.2
+    p.paragraph_format.space_before = Pt(4)
+    p.paragraph_format.space_after = Pt(10)
+    for i, tok in enumerate(_MD.split(text)):
+        if not tok:
+            continue
+        r = p.add_run()
+        if tok.startswith("**") and tok.endswith("**"):
+            r.text, r.bold = tok[2:-2], True
+        elif tok.startswith("*") and tok.endswith("*"):
+            r.text, r.italic = tok[1:-1], True
+        else:
+            r.text = tok
+        r.font.name = SERIF
+        r.font.size = Pt(size)
+    return p
+
+
+def add_table(doc, rows, header, caption_text, number, font=9,
+              col_widths=None, label=None):
+    caption(doc, f"**{label or f'Table {number}'}.** {caption_text}")
+    t = doc.add_table(rows=1, cols=len(header))
+    t.style = "Table Grid"
+    t.autofit = True
+    hdr = t.rows[0].cells
+    for i, htext in enumerate(header):
+        hdr[i].text = ""
+        p = hdr[i].paragraphs[0]
+        p.paragraph_format.line_spacing = 1.0
+        p.paragraph_format.space_after = Pt(0)
+        r = p.add_run(str(htext))
+        r.bold = True
+        r.font.name = SERIF
+        r.font.size = Pt(font)
+    for row in rows:
+        cells = t.add_row().cells
+        for i, val in enumerate(row):
+            cells[i].text = ""
+            p = cells[i].paragraphs[0]
+            p.paragraph_format.line_spacing = 1.0
+            p.paragraph_format.space_after = Pt(0)
+            r = p.add_run(str(val))
+            r.font.name = SERIF
+            r.font.size = Pt(font)
+    if col_widths:
+        for i, w in enumerate(col_widths):
+            for row in t.rows:
+                row.cells[i].width = Cm(w)
+    doc.add_paragraph().paragraph_format.space_after = Pt(6)
+    return t
+
+
+def add_figure(doc, path, number, caption_text, width_cm=16.0, label=None):
+    if not os.path.exists(path):
+        para(doc, f"[figure file missing: {os.path.basename(path)}]")
+        return
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(8)
+    p.paragraph_format.space_after = Pt(2)
+    p.add_run().add_picture(path, width=Cm(width_cm))
+    caption(doc, f"**{label or f'Fig. {number}'}.** {caption_text}")
+
+
+def read_table_csv(path):
+    import csv
+    with open(path, newline="") as fh:
+        rr = list(csv.reader(fh))
+    return rr[0], rr[1:]
+
+
+# --------------------------------------------------------------------------
+# bibliography: numbered Elsevier style, generated from the verified .bib
+# --------------------------------------------------------------------------
+
+_BIB_ENTRY = re.compile(r"@\w+\{([^,]+),(.*?)\n\}", re.S)
+_BIB_FIELD = re.compile(r"(\w+)\s*=\s*\{(.*?)\}\s*,?\s*\n", re.S)
+
+
+def parse_bib(path):
+    """Parse the verified bibliography into {key: {field: value}}."""
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    out = {}
+    for key, body in _BIB_ENTRY.findall(text):
+        fields = {k.lower(): " ".join(v.split())
+                  for k, v in _BIB_FIELD.findall(body + "\n")}
+        out[key.strip()] = fields
+    return out
+
+
+def _format_authors(raw):
+    """'Last, First and Last, First' -> 'F. Last, F. Last'."""
+    names = [a.strip() for a in re.split(r"\s+and\s+", raw) if a.strip()]
+    out = []
+    for n in names:
+        if "," in n:
+            last, first = n.split(",", 1)
+        else:
+            parts = n.split()
+            last, first = parts[-1], " ".join(parts[:-1])
+        initials = "".join(f"{w[0]}." for w in first.replace(".", " ").split() if w)
+        out.append(f"{initials} {last.strip()}".strip())
+    if len(out) > 8:
+        return ", ".join(out[:8]) + ", et al."
+    return ", ".join(out)
+
+
+def format_reference(fields):
+    """Elsevier numbered reference from verified metadata only."""
+    bits = []
+    auth = fields.get("author")
+    if auth:
+        bits.append(_format_authors(auth) + ",")
+    title = fields.get("title", "").rstrip(".")
+    if title:
+        bits.append(title + ",")
+    jr = fields.get("journal") or fields.get("booktitle")
+    if jr:
+        bits.append(jr)
+    vol = fields.get("volume")
+    if vol:
+        bits.append(str(vol))
+    yr = fields.get("year")
+    if yr:
+        bits.append(f"({yr})")
+    pg = fields.get("pages")
+    if pg:
+        bits.append(pg.replace("--", "-") + ".")
+    elif yr:
+        bits[-1] = bits[-1] + "."
+    doi = fields.get("doi")
+    line = " ".join(b for b in bits if b)
+    if doi:
+        line += f" https://doi.org/{doi}"
+    return line
+
+
+class Cites:
+    """Replaces [key] / [key1, key2] markers by Elsevier numbers, in order."""
+
+    # A citation key is lowercase letters followed by a four-digit year and an
+    # optional suffix.  Requiring the year keeps mathematical subscripts such as
+    # "S[g, k]" in the prose from being mistaken for citations.
+    _KEY = r"[a-z]+\d{4}[a-z]*"
+    _MARK = re.compile(r"\[(" + _KEY + r"(?:\s*,\s*" + _KEY + r")*)\]")
+
+    def __init__(self, bib):
+        self.bib = bib
+        self.order = []
+        self.unknown = set()
+
+    def _num(self, key):
+        if key not in self.order:
+            self.order.append(key)
+        return self.order.index(key) + 1
+
+    def sub(self, text):
+        def repl(m):
+            keys = [k.strip() for k in m.group(1).split(",")]
+            if not all(k in self.bib for k in keys):
+                for k in keys:
+                    if k not in self.bib:
+                        self.unknown.add(k)
+                return m.group(0)
+            nums = sorted(self._num(k) for k in keys)
+            return "[" + ",".join(str(n) for n in nums) + "]"
+        return self._MARK.sub(repl, text)
+
+    def reference_list(self):
+        return [(i + 1, format_reference(self.bib[k]))
+                for i, k in enumerate(self.order)]
+
+
+# --------------------------------------------------------------------------
+# main
+# --------------------------------------------------------------------------
+
+def main():
+    ap = argparse.ArgumentParser()
+    here = os.path.dirname(os.path.abspath(__file__))
+    root = os.path.abspath(os.path.join(here, "..", ".."))
+    ap.add_argument("--results", default=os.path.join(root, "results"))
+    ap.add_argument("--figures", default=os.path.join(root, "figures"))
+    ap.add_argument("--tables", default=os.path.join(root, "tables"))
+    ap.add_argument("--bib", default=os.path.join(root, "supplementary",
+                                                  "references.bib"))
+    ap.add_argument("--out", default=os.path.join(root, "manuscript"))
+    args = ap.parse_args()
+
+    V = collect(args.results)
+    bib = parse_bib(args.bib)
+    cites = Cites(bib)
+
+    import manuscript_text as mt
+
+    for i, b in enumerate(mt.HIGHLIGHTS, 1):
+        if len(b) > 85:
+            raise SystemExit(f"highlight {i} is {len(b)} characters (limit 85): {b}")
+    if not 3 <= len(mt.HIGHLIGHTS) <= 5:
+        raise SystemExit("Elsevier allows 3-5 highlights")
+
+    doc = Document()
+    _set_base_style(doc)
+    sec = doc.sections[0]
+    sec.top_margin = sec.bottom_margin = Cm(2.5)
+    sec.left_margin = sec.right_margin = Cm(2.5)
+    _line_numbers(sec)
+    _page_numbers(sec)
+
+    mt.build(doc, V, args.figures, args.tables, cites)
+
+    if cites.unknown:
+        raise SystemExit("citation keys absent from the verified bibliography: "
+                         + ", ".join(sorted(cites.unknown)))
+
+    os.makedirs(args.out, exist_ok=True)
+    path = os.path.join(args.out, "manuscript.docx")
+    doc.save(path)
+
+    # Report the length the way an editor reads it: body prose separately from
+    # captions, the reference list and table cells, since a single total hides
+    # which part is long.
+    _body = _caps = _refs = 0
+    _in_refs = False
+    for _p in doc.paragraphs:
+        _t = _p.text.strip()
+        if not _t:
+            continue
+        if _t.lower() == "references":
+            _in_refs = True
+            continue
+        if _in_refs:
+            _refs += len(re.findall(r"[^\s]+", _t))
+        elif re.match(r"^(Table|Fig\.)\s", _t):
+            _caps += len(re.findall(r"[^\s]+", _t))
+        else:
+            _body += len(re.findall(r"[^\s]+", _t))
+    _tbl = sum(len(re.findall(r"[^\s]+", c.text))
+               for tb in doc.tables for r in tb.rows for c in r.cells)
+    print(f"[manuscript] body prose {_body} words; captions {_caps}; "
+          f"references {_refs}; table cells {_tbl}; "
+          f"{len(doc.tables)} tables")
+
+    # report on the parts an editor checks mechanically
+    abstract = mt.abstract_text(V)
+    n_abs = len(re.findall(r"[^\s]+", abstract))
+    body = "\n".join(p.text for p in doc.paragraphs)
+    n_words = len(re.findall(r"[^\s]+", body))
+    unused = [k for k in bib if k not in cites.order]
+    ok, detail = mt.title_claim_holds(V)
+    if not ok:
+        raise SystemExit(
+            "the title asserts that the shift term is the larger mechanism, "
+            f"and the results do not support it ({detail}). Revise the title, "
+            "abstract and conclusions to match the data before rebuilding.")
+    print(f"[manuscript] title claim checked against results -> {detail}")
+    ok, detail = mt.null_claim_holds(V)
+    if not ok:
+        raise SystemExit(
+            "the manuscript asserts that no selection rule deploys a better "
+            f"pipeline than the cross-validated minimum, and the results "
+            f"contradict it: {detail}. Rewrite the title, highlights, abstract "
+            "and conclusions around what the data show before rebuilding.")
+    print(f"[manuscript] negative claim checked against results -> {detail}")
+    print(f"[manuscript] wrote {path}")
+    print(f"[manuscript] abstract {n_abs} words; whole document {n_words} words")
+    print(f"[manuscript] {len(cites.order)} references cited, "
+          f"{len(bib)} verified entries available")
+    if unused:
+        print(f"[manuscript] verified but not cited: {', '.join(unused)}")
+    if n_abs > 250:
+        raise SystemExit(
+            f"[manuscript] abstract is {n_abs} words; the journal's limit is "
+            "250. Shorten abstract_text() rather than publishing over the "
+            "limit.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

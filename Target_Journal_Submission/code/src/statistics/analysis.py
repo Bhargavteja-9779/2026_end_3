@@ -10,7 +10,7 @@ Design-driven choices, stated once here and reported in the manuscript:
   test on paired differences, with the **matched-pairs rank-biserial
   correlation** as effect size and a BCa-free percentile **bootstrap** over
   units for interval estimates.
-* Because every rule is compared with the proposed one, the family of
+* Because every rule is compared with current practice, the family of
   comparisons is corrected with **Holm-Bonferroni**.
 * Interval coverage is a binomial proportion; **Wilson** intervals are used.
 * An omnibus **Friedman** test across rules precedes pairwise testing.
@@ -26,7 +26,10 @@ import pandas as pd
 from scipy import stats
 
 ALPHA = 0.05
-PROPOSED = "geb_select"
+# Every rule is compared against what analysts do now, so that the question
+# answered is "does anything beat current practice?" rather than "is our
+# favourite rule best?".
+REFERENCE = "cv_argmin"
 
 
 # --------------------------------------------------------------------------
@@ -52,6 +55,31 @@ def boot_ci(x, n_boot: int = 20000, alpha: float = ALPHA, seed: int = 7,
         return (float("nan"), float("nan"))
     rng = np.random.default_rng(seed)
     bs = stat(rng.choice(x, (n_boot, x.size), replace=True), axis=1)
+    lo, hi = np.quantile(bs, [alpha / 2, 1 - alpha / 2])
+    return float(lo), float(hi)
+
+
+def cluster_boot_ci(x, clusters, n_boot: int = 20000, alpha: float = ALPHA,
+                    seed: int = 7):
+    """Percentile bootstrap that resamples whole clusters, not observations.
+
+    Needed where several prediction problems share the same spectra: treating
+    their deployment groups as independent replicates would understate the
+    uncertainty, so entire spectral libraries are resampled instead.
+    """
+    x = np.asarray(x, dtype=float)
+    cl = np.asarray(clusters)
+    ok = np.isfinite(x)
+    x, cl = x[ok], cl[ok]
+    uniq = np.unique(cl)
+    if len(uniq) < 2 or x.size < 2:
+        return (float("nan"), float("nan"))
+    groups = [x[cl == u] for u in uniq]
+    rng = np.random.default_rng(seed)
+    bs = np.empty(n_boot)
+    for i in range(n_boot):
+        pick = rng.integers(0, len(groups), len(groups))
+        bs[i] = np.mean(np.concatenate([groups[j] for j in pick]))
     lo, hi = np.quantile(bs, [alpha / 2, 1 - alpha / 2])
     return float(lo), float(hi)
 
@@ -105,6 +133,19 @@ def paired_test(a, b, label_a: str, label_b: str) -> Dict:
     else:
         res["p_value"] = float("nan")
         res["note"] = "too few non-zero paired differences for a signed-rank test"
+
+    # A non-significant p-value is not evidence of equivalence.  Report the
+    # bound instead: the largest advantage either rule could plausibly have,
+    # expressed both in loss units and relative to the reference rule's level.
+    if d.size:
+        lo, hi = res["mean_diff_ci95"]
+        res["equivalence_bound_abs"] = float(max(abs(lo), abs(hi)))
+        base = float(np.mean(b[ok]))
+        res["equivalence_bound_pct_of_reference"] = (
+            float(100.0 * res["equivalence_bound_abs"] / base)
+            if base > 0 else float("nan"))
+        res["n_changed_selection"] = int(np.sum(d != 0))
+        res["frac_changed_selection"] = float(np.mean(d != 0))
     return res
 
 
@@ -151,10 +192,27 @@ def analyse_rules(df: pd.DataFrame) -> Dict:
         per_rule[r] = d
     out["per_rule"] = per_rule
 
-    # omnibus across the main rules on deployment loss
-    main = [c for c in piv_true.columns if c in
-            ("cv_argmin", "one_se", "tt_correct", "bbc_sample", "bbc_group",
-             "nested_logo", "geb_select")]
+    # Omnibus across the rules, on deployment loss.
+    #
+    # Rules that correct the reported number without re-ranking candidates
+    # select exactly what the argmin selects, so their deployment-loss column is
+    # identical to it.  Including such duplicates in a Friedman test adds
+    # perfectly tied columns, which distorts the statistic and tests nothing:
+    # the omnibus is therefore run over the rules that can differ, and which
+    # columns were dropped as identical is recorded.
+    # The reference rule is always kept, whatever the column order, so that the
+    # omnibus is a test among rules that includes current practice rather than
+    # an arbitrary one of its duplicates.
+    ordered = ([REFERENCE] if REFERENCE in piv_true.columns else []) + [
+        c for c in piv_true.columns if c not in (REFERENCE, "oracle")]
+    main, duplicates = [], []
+    for c in ordered:
+        same = [m for m in main
+                if np.allclose(piv_true[c].to_numpy(dtype=float),
+                               piv_true[m].to_numpy(dtype=float),
+                               rtol=0, atol=0, equal_nan=True)]
+        (duplicates if same else main).append(c)
+    out["omnibus_duplicate_rules"] = duplicates
     sub = piv_true[main].dropna()
     if sub.shape[0] >= 5 and len(main) >= 3:
         fr = stats.friedmanchisquare(*[sub[c].to_numpy() for c in main])
@@ -165,20 +223,20 @@ def analyse_rules(df: pd.DataFrame) -> Dict:
                            zip(main, stats.rankdata(sub[main].to_numpy(), axis=1).mean(axis=0))},
         }
 
-    # pairwise against the proposed rule
+    # pairwise against current practice
     for key, piv in (("true_loss", piv_true), ("optimism", piv_opt)):
         comps, pv = {}, {}
-        if PROPOSED in piv.columns:
+        if REFERENCE in piv.columns:
             for c in piv.columns:
-                if c == PROPOSED:
+                if c == REFERENCE:
                     continue
-                t = paired_test(piv[c], piv[PROPOSED], c, PROPOSED)
+                t = paired_test(piv[c], piv[REFERENCE], c, REFERENCE)
                 comps[c] = t
                 pv[c] = t.get("p_value", float("nan"))
             adj = holm(pv)
             for c in comps:
                 comps[c]["p_holm"] = adj[c]
-        out[f"pairwise_vs_proposed_{key}"] = comps
+        out[f"pairwise_vs_reference_{key}"] = comps
 
     # per-dataset breakdown
     out["per_dataset"] = {}
@@ -214,12 +272,55 @@ def analyse_decomposition(dec: pd.DataFrame) -> Dict:
         out[f"identity_max_abs_error_{tag}"] = float(
             np.nanmax(np.abs(recon - d[f"total_optimism_{tag}"])))
 
+    # Scale-free versions.  RMSE in log10 units and 1 - balanced accuracy are
+    # not commensurable, so an average over problems taken in raw loss units is
+    # dominated by whichever problem has the largest scale.  Each component is
+    # therefore also expressed as a percentage of the MEDIAN candidate's loss on
+    # the held-out group.  That denominator is chosen deliberately: it does not
+    # depend on which candidate a rule selected, it is bounded away from zero on
+    # every unit here (unlike the selected candidate's loss, which is exactly
+    # zero wherever a classification group is solved perfectly), and because it
+    # is the same denominator for every term the three percentage components
+    # still sum exactly to the percentage total.
+    # K_eff is the participation ratio of the eigenvalues of a candidate
+    # correlation matrix estimated from G group-wise observations, so it is
+    # bounded above by G - 1 whatever the number of candidates.  Reporting the
+    # bound alongside the estimate keeps a reader from reading a small K_eff as
+    # evidence of correlation alone when part of it is structural.
+    if "n_inner_groups" in d.columns:
+        d["k_eff_bound"] = d["n_inner_groups"].astype(float) - 1.0
+        out["k_eff_bound_mean"] = float(np.nanmean(d["k_eff_bound"]))
+        out["k_eff_below_bound_on_every_unit"] = bool(
+            np.all(d["k_eff"].to_numpy(dtype=float)
+                   <= d["k_eff_bound"].to_numpy(dtype=float) + 1e-9))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            frac = (d["k_eff"].to_numpy(dtype=float)
+                    / d["k_eff_bound"].to_numpy(dtype=float))
+        frac = frac[np.isfinite(frac)]
+        out["k_eff_fraction_of_bound_mean"] = (float(frac.mean())
+                                               if frac.size else float("nan"))
+
+    _REL = ["total_optimism_randcv", "select_bias_randcv",
+            "mean_shift_all_candidates", "interaction_randcv",
+            "total_optimism_logocv", "select_bias_logocv",
+            "interaction_logocv"]
+    den = d["median_out_all_candidates"].to_numpy(dtype=float)
+    out["n_units_no_relative_scale"] = int(np.sum(~(np.abs(den) > 1e-9)))
+    for col in _REL:
+        num = d[col].to_numpy(dtype=float)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            rel = 100.0 * num / den
+        rel[~np.isfinite(rel)] = np.nan
+        rel[np.abs(den) < 1e-9] = np.nan
+        d[col + "_pct"] = rel
+
     for col in ["total_optimism_randcv", "total_optimism_logocv",
                 "select_bias_randcv", "select_bias_logocv",
                 "mean_shift_all_candidates", "shift_rand_selected",
                 "shift_logo_selected", "interaction_randcv",
                 "interaction_logocv", "k_eff",
-                "rand_selected_out_rank", "logo_selected_out_rank"]:
+                "rand_selected_out_rank", "logo_selected_out_rank"] + [
+                c + "_pct" for c in _REL]:
         v = d[col].to_numpy(dtype=float)
         rec = {"mean": float(np.nanmean(v)), "median": float(np.nanmedian(v)),
                "ci95": boot_ci(v), "n": int(np.isfinite(v).sum())}
@@ -255,7 +356,9 @@ def analyse_decomposition(dec: pd.DataFrame) -> Dict:
             c: float(np.nanmean(g[c])) for c in
             ["total_optimism_randcv", "total_optimism_logocv",
              "select_bias_randcv", "mean_shift_all_candidates",
-             "interaction_randcv", "interaction_logocv", "k_eff"]}
+             "interaction_randcv", "interaction_logocv", "k_eff",
+             "total_optimism_randcv_pct", "total_optimism_logocv_pct",
+             "select_bias_randcv_pct", "mean_shift_all_candidates_pct"]}
     d.to_csv(os.path.join(os.environ.get("RESULTS_DIR", "."),
                           "decomposition_derived.csv"), index=False)
     return out
@@ -305,14 +408,55 @@ def analyse_simulation(sim: pd.DataFrame) -> Dict:
     return out
 
 
+def _cluster_cis(df: pd.DataFrame, reference: str) -> Dict:
+    """Library-clustered intervals for each rule's advantage over practice."""
+    piv = df.pivot_table(index=["library", "dataset", "held_out_group"],
+                         columns="rule", values="true_new_group_loss")
+    if reference not in piv.columns:
+        return {}
+    libs = piv.index.get_level_values("library").to_numpy()
+    out = {}
+    for c in piv.columns:
+        if c == reference:
+            continue
+        d = (piv[reference] - piv[c]).to_numpy(dtype=float)
+        lo, hi = cluster_boot_ci(d, libs, n_boot=5000)
+        out[c] = {
+            "mean_gain_over_reference": float(np.nanmean(d)),
+            "cluster_ci95": [lo, hi],
+            "n_units": int(np.isfinite(d).sum()),
+            "n_libraries": int(len(np.unique(libs))),
+            "n_changed_selection": int(np.nansum(d != 0)),
+        }
+    return out
+
+
 def run_all_statistics(results_dir: str) -> Dict:
     os.environ["RESULTS_DIR"] = results_dir
-    stats_out: Dict[str, object] = {"alpha": ALPHA, "proposed_rule": PROPOSED}
+    stats_out: Dict[str, object] = {"alpha": ALPHA, "reference_rule": REFERENCE}
 
     p = os.path.join(results_dir, "raw_results.csv")
     if os.path.exists(p):
         df = pd.read_csv(p)
-        stats_out["rules"] = analyse_rules(df)
+        # Primary analysis: one prediction problem per spectral library, so no
+        # sample contributes to two units.  Secondary analysis: every problem,
+        # with library-level cluster bootstrap intervals.
+        if "tier" in df.columns and (df["tier"] == "primary").any():
+            prim = df[df["tier"] == "primary"]
+            stats_out["rules"] = analyse_rules(prim)
+            # Held-out groups from one spectral library are not independent:
+            # their training sets overlap heavily, so unit-level intervals
+            # understate the uncertainty.  Library-clustered intervals are
+            # therefore reported for the primary tier as well, with the caveat
+            # that four clusters give them very little resolution.
+            if "library" in prim.columns:
+                stats_out["rules"]["cluster_ci"] = _cluster_cis(prim, REFERENCE)
+            if (df["tier"] != "primary").any():
+                stats_out["rules_secondary"] = analyse_rules(df)
+                stats_out["rules_secondary"]["cluster_ci"] = \
+                    _cluster_cis(df, REFERENCE)
+        else:
+            stats_out["rules"] = analyse_rules(df)
     p = os.path.join(results_dir, "decomposition.csv")
     if os.path.exists(p):
         stats_out["decomposition"] = analyse_decomposition(pd.read_csv(p))

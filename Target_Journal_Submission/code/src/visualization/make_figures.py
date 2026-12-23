@@ -110,7 +110,7 @@ def fig_data_overview(inv: Dict, figdir: str, data_root: str):
             plt.colorbar(im, ax=ax, fraction=0.04, pad=0.02).ax.tick_params(labelsize=5)
     fig.suptitle("Benchmark structure: between-group response shift (top) and "
                  "target/label composition per group (bottom)", fontsize=7.5)
-    _save(fig, figdir, "fig01_data_overview")
+    _save(fig, figdir, "fig1_data_overview")
 
 
 def fig_optimism(df: pd.DataFrame, st: Dict, figdir: str):
@@ -148,7 +148,7 @@ def fig_optimism(df: pd.DataFrame, st: Dict, figdir: str):
     ax.set_ylabel("mean optimism")
     ax.set_title("(b) By benchmark", loc="left")
     ax.legend(fontsize=5, ncol=2, frameon=False)
-    _save(fig, figdir, "fig03_optimism_by_rule")
+    _save(fig, figdir, "fig2_optimism_by_rule")
 
 
 def fig_decomposition(dec: pd.DataFrame, figdir: str):
@@ -201,7 +201,7 @@ def fig_decomposition(dec: pd.DataFrame, figdir: str):
     ax.set_ylabel("shift penalty, selected candidate")
     ax.set_title("(b) Selected pipelines are more shift-fragile", loc="left")
     ax.legend(fontsize=5.5, frameon=False, loc="upper left")
-    _save(fig, figdir, "fig04_decomposition")
+    _save(fig, figdir, "fig3_decomposition")
 
 
 def fig_true_loss(df: pd.DataFrame, figdir: str):
@@ -241,7 +241,7 @@ def fig_true_loss(df: pd.DataFrame, figdir: str):
         ax.set_xticklabels([_lab(r) for r in rules], rotation=35, ha="right", fontsize=6)
         ax.set_ylabel("% change in deployment loss\nvs CV argmin")
         ax.set_title("(b) Paired change relative to current practice", loc="left")
-    _save(fig, figdir, "fig05_true_loss")
+    _save(fig, figdir, "fig4_true_loss")
 
 
 def fig_coverage(st: Dict, figdir: str):
@@ -275,7 +275,7 @@ def fig_coverage(st: Dict, figdir: str):
     ax.set_xticklabels([_lab(r) for r in rules], rotation=35, ha="right", fontsize=6)
     ax.set_ylabel("mean interval width (loss units)")
     ax.set_title("(b) Interval width", loc="left")
-    _save(fig, figdir, "fig06_coverage")
+    _save(fig, figdir, "fig7_coverage")
 
 
 def fig_simulation(sim: pd.DataFrame, figdir: str):
@@ -312,7 +312,7 @@ def fig_simulation(sim: pd.DataFrame, figdir: str):
     ax.set_xlabel("instability heterogeneity (log-range of $\\sigma_k$)")
     ax.set_ylabel("regret vs best candidate")
     ax.set_title("(c) Mechanism check", loc="left", fontsize=7.5)
-    _save(fig, figdir, "fig07_simulation")
+    _save(fig, figdir, "fig5_simulation")
 
 
 def fig_ablation(df: pd.DataFrame, figdir: str):
@@ -353,7 +353,7 @@ def fig_ablation(df: pd.DataFrame, figdir: str):
     ax.set_xticklabels([_lab(r) for r in lab], rotation=30, ha="right", fontsize=6)
     ax.set_ylabel("interval coverage")
     ax.set_title("(b) Component ablation (coverage)", loc="left")
-    _save(fig, figdir, "fig08_ablation")
+    _save(fig, figdir, "figS1_ablation")
 
 
 # --------------------------------------------------------------------------
@@ -396,7 +396,7 @@ def tables(st: Dict, inv: Dict, df: pd.DataFrame, dec: pd.DataFrame,
 
     # T2 main comparison
     pr = st["rules"]["per_rule"]
-    pw = st["rules"].get("pairwise_vs_proposed_true_loss", {})
+    pw = st["rules"].get("pairwise_vs_reference_true_loss", {})
     rows = []
     for r in RULE_ORDER:
         if r not in pr:
@@ -418,7 +418,7 @@ def tables(st: Dict, inv: Dict, df: pd.DataFrame, dec: pd.DataFrame,
                         "Mean optimism [95% CI]", "Runs reporting optimistically",
                         "Interval coverage [95% CI]", "p (Wilcoxon)", "p (Holm)",
                         "Effect size $r_{rb}$"],
-                 os.path.join(tabdir, "table2_main_comparison"),
+                 os.path.join(tabdir, "table4_main_comparison"),
                  "Deployment loss, optimism and interval coverage per selection "
                  "rule, paired over 29 held-out deployment groups. p-values "
                  "compare each rule with GEB-Select.")
@@ -454,7 +454,7 @@ def tables(st: Dict, inv: Dict, df: pd.DataFrame, dec: pd.DataFrame,
                       if "coverage" in d else "—")])
     _write_table(rows, ["Variant", "Mean deployment loss", "Mean optimism",
                         "Coverage", "Mean interval width"],
-                 os.path.join(tabdir, "table4_ablation"),
+                 os.path.join(tabdir, "tableS2_ablation"),
                  "Ablation of the components of GEB-Select.")
 
     # T5 per-dataset
@@ -468,7 +468,7 @@ def tables(st: Dict, inv: Dict, df: pd.DataFrame, dec: pd.DataFrame,
                              f"{per[r]['mean_optimism']:+.4f}", per[r]["n"]])
     _write_table(rows, ["Benchmark", "Rule", "Mean deployment loss",
                         "Mean optimism", "n groups"],
-                 os.path.join(tabdir, "table5_per_dataset"),
+                 os.path.join(tabdir, "tableS7_per_dataset"),
                  "Per-benchmark results.")
 
     if sim is not None and len(sim):
@@ -483,8 +483,102 @@ def tables(st: Dict, inv: Dict, df: pd.DataFrame, dec: pd.DataFrame,
                          d["n"]])
         _write_table(rows, ["Rule", "Mean instability rank of selection",
                             "Mean regret", "Mean optimism", "Coverage", "n draws"],
-                     os.path.join(tabdir, "table6_simulation"),
+                     os.path.join(tabdir, "table5_simulation"),
                      "Simulation study pooled over the design grid.")
+
+    # T7 analytical context: are the absolute losses sensible?
+    p = os.path.join(os.path.dirname(tabdir), "analytical_context.csv")
+    if not os.path.exists(p):
+        p = os.path.join(tabdir, "..", "analytical_context.csv")
+    if os.path.exists(p):
+        ac = pd.read_csv(p)
+        rows = []
+        for pk, g in ac.groupby("problem"):
+            reg = str(g["task"].iloc[0]) == "regression"
+            rows.append([
+                pk,
+                "regression" if reg else "classification",
+                f"{g['loss_cv_argmin'].mean():.3f}",
+                f"{g['reference_sd'].mean():.3f}" if reg else "\u2014",
+                f"{g['rpd'].mean():.2f}" if reg else "\u2014",
+                f"{g['constant_predictor_loss'].mean():.3f}" if not reg else "\u2014",
+                f"{g['loss_vs_constant_predictor'].mean():.2f}" if not reg else "\u2014",
+                int(len(g))])
+        _write_table(rows, ["Problem", "Task", "Mean loss of current practice",
+                            "Reference SD in the held-out group", "RPD",
+                            "Loss of a constant predictor",
+                            "Ratio to constant predictor", "Groups"],
+                     os.path.join(tabdir, "table2_analytical_context"),
+                     "Absolute performance of the pipeline current practice "
+                     "selects, in terms an analyst can judge. RPD is the "
+                     "reference standard deviation of the held-out group "
+                     "divided by the error achieved on it. For the "
+                     "classification problems the comparison is with a "
+                     "constant predictor, whose balanced accuracy is 1/C.")
+
+
+def fig_group_count(gs: pd.DataFrame, figdir: str):
+    """Effect of the number of validation groups, measured on the real data."""
+    rules = [r for r in ["cv_argmin", "one_se", "median_group", "geb_select"]
+             if r in set(gs["rule"])]
+    fig, axes = plt.subplots(1, 3, figsize=(7.1, 2.6))
+    panels = [("true_new_group_loss", "deployment loss"),
+              ("optimism", "optimism of the report"),
+              ("sigma_rank_selected", "instability rank of choice")]
+    for ax, (col, lab) in zip(axes, panels):
+        for r in rules:
+            sub = gs[gs["rule"] == r]
+            # average within problem first, so problems weigh equally
+            m = (sub.groupby(["dataset", "G_sub"])[col].mean()
+                    .groupby("G_sub").mean())
+            ax.plot(m.index, m.to_numpy(), marker="o", ms=3, lw=1.1,
+                    label=_lab(r).replace("\n", " "))
+        ax.set_xlabel("validation groups $G$")
+        ax.set_ylabel(lab)
+        ax.grid(alpha=0.25, lw=0.5)
+    axes[1].axhline(0, color="0.3", lw=0.8, ls="--")
+    axes[2].axhline(0.5, color="0.3", lw=0.8, ls="--")
+    axes[0].legend(fontsize=6, frameon=False)
+    for ax, t in zip(axes, "abc"):
+        ax.set_title(f"({t})", loc="left", fontsize=8)
+    fig.tight_layout()
+    _save(fig, figdir, "fig6_group_count")
+
+
+def fig_headroom(hr: pd.DataFrame, figdir: str):
+    """Apparent versus attainable headroom over current practice."""
+    fig, axes = plt.subplots(1, 2, figsize=(7.1, 2.8))
+    ax = axes[0]
+    keys = ["loss_cv_argmin", "loss_oracle_split_half", "loss_oracle_full"]
+    labs = ["CV argmin\n(current practice)", "oracle,\nsplit half",
+            "oracle,\nsame data"]
+    means = [float(hr[k].mean()) for k in keys]
+    ax.bar(range(len(keys)), means, color=["0.45", "0.70", "0.88"],
+           edgecolor="0.2", lw=0.6)
+    ax.set_xticks(range(len(keys)))
+    ax.set_xticklabels(labs, fontsize=7)
+    ax.set_ylabel("mean loss on held-out group")
+    ax.grid(axis="y", alpha=0.25, lw=0.5)
+    ax.set_title("(a)", loc="left", fontsize=8)
+
+    ax = axes[1]
+    for i, (k, lab) in enumerate([("headroom_attainable", "attainable"),
+                                  ("oracle_selection_luck",
+                                   "oracle's selection luck")]):
+        v = hr[k].to_numpy(dtype=float)
+        ax.scatter(np.full(len(v), i) + np.random.default_rng(3)
+                   .normal(0, 0.05, len(v)), v, s=12, alpha=0.65,
+                   color="0.3" if i == 0 else "0.6", edgecolors="none")
+        ax.hlines(float(np.nanmean(v)), i - 0.25, i + 0.25, color="k", lw=1.4)
+    ax.set_xticks([0, 1])
+    ax.set_xticklabels(["attainable\nheadroom", "oracle's\nselection luck"],
+                       fontsize=7)
+    ax.axhline(0, color="0.3", lw=0.8, ls="--")
+    ax.set_ylabel("loss units")
+    ax.grid(axis="y", alpha=0.25, lw=0.5)
+    ax.set_title("(b)", loc="left", fontsize=8)
+    fig.tight_layout()
+    _save(fig, figdir, "fig8_headroom")
 
 
 def make_all(results_dir: str, figdir: str, tabdir: str,
@@ -519,4 +613,14 @@ def make_all(results_dir: str, figdir: str, tabdir: str,
     fig_ablation(df, figdir)
     if sim is not None and len(sim):
         fig_simulation(sim, figdir)
+    p = os.path.join(results_dir, "group_count_sweep.csv")
+    if os.path.exists(p):
+        gs = pd.read_csv(p)
+        if len(gs):
+            fig_group_count(gs, figdir)
+    p = os.path.join(results_dir, "headroom.csv")
+    if os.path.exists(p):
+        hr = pd.read_csv(p)
+        if len(hr):
+            fig_headroom(hr, figdir)
     tables(st, inv, df, dec, sim, tabdir)
