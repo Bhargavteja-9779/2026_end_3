@@ -96,11 +96,14 @@ def h(doc, text, level=1, space_before=12):
 # asterisk used as mathematical notation pairs with the next one anywhere in
 # the paragraph, so "L*(k)" and "g*" render as "L(k)" and "g" with the prose
 # between them silently italicised - the notation of Eq. (1) is then not the
-# notation of the sentence that discusses it.
+# notation of the sentence that discusses it. The same holds for the
+# underscore, which this paper uses for subscripts in prose: without the
+# rule, the underscores of "mu_k" and "b_g" pair with each other, both
+# vanish and the words between them are italicised.
 _MD = re.compile(
     r"(\*\*[^*]+\*\*"
     r"|(?<![^\s(\[])\*[^\s*](?:[^*]*[^\s*])?\*(?![A-Za-z0-9(\[])"
-    r"|_[^_]+_)")
+    r"|(?<![^\s(\[])_[^\s_](?:[^_]*[^\s_])?_(?![A-Za-z0-9(\[]))")
 
 
 def para(doc, text, indent=False, size=12, spacing=2.0, align=None,

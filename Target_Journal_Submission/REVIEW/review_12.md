@@ -35,6 +35,38 @@ broken. Pinned by `tests/test_markup.py`, which checks the notation survives,
 that no prose is italicised between two notation asterisks, and that genuine
 bold lead-ins and genuine italics still render.
 
+## F1b — The same defect for underscores had corrupted the whole theory section (serious)
+
+Fixing F1 exposed a larger instance of it. This paper writes subscripts in prose
+as `X_y`, matching its own display equations. The underscore had the same
+permissive emphasis rule, so the underscore of one symbol paired with the
+underscore of the next, both vanished, and the words between them were
+italicised. Which symbols survived depended only on where the accidental pairing
+happened to fall, so one paragraph of Section 2.2 printed:
+
+> "A large Δselect calls for a bias correction. A large Δshift calls for
+> group-aware validation ... A large Δ_interaction calls for a different
+> selection criterion"
+
+— three terms of one decomposition, two of them stripped and one intact, in
+consecutive sentences. Across Sections 2.2 to 2.4 the affected symbols were
+Δ_total, Δ_select, Δ_shift, ℓ_in, ℓ_out, μ_k, b_g, σ_k, σ̂_k, b̂_g, ĉ_k, λ_j,
+w_k and K_eff. The display equations were unaffected, because they are written
+through a different path, so the equations and the prose discussing them
+disagreed about notation throughout the theory.
+
+An italic phrase in the same paragraph — "the *group-interaction variance*" —
+printed with its asterisks visible, because it had been swallowed inside one of
+the accidental underscore spans.
+
+**Fixed** by the same flanking rule, applied to the underscore. Prose and
+equations now use one convention, `X_y` with a literal underscore, which is
+also what the equation paragraphs contain, so the symbol in Eq. (4) is the
+symbol in the sentence below it. A check across all three documents confirms
+no symbol now appears in two forms. Three further tests pin the subscripts, the
+consistency of the decomposition symbols, and that file names such as
+`run_all.py` are neither subscripted nor italicised.
+
 ## F2 — A cross-reference pointed at the wrong section (serious)
 
 The limitations said that recurring Austrian sampling sites are addressed by
@@ -118,13 +150,25 @@ mechanisms" in one sentence. Small counts are now spelled throughout it.
 
 | Check | Result |
 |---|---|
-| `pytest tests -q` | 100 passed |
+| `pytest tests -q` | 103 passed |
 | `audit_claims.py` | every number traces to a result file or a declared design constant |
 | `audit_consistency.py` | 52 cross-references resolve; every exhibit accounted for |
 | Title-claim guard | holds on raw and relative scales, leaving out any one problem, and on both aggregation tiers |
 | Negative-claim guard | no rule beats current practice at the stated threshold |
 | Abstract length | 247 words against the journal's 250 limit |
-| Rendered-text diff after the markup fix | two characters, both restored asterisks |
+| Rendered-text diff after the asterisk fix | two characters, both restored asterisks |
+| Rendered-text diff after the underscore fix | subscripts restored in 9 paragraphs of Sections 2.2-2.4; no intended emphasis lost |
+| Symbol-form check, all three documents | no symbol appears in two forms |
+
+## Two suspicions that were checked and dismissed
+
+Reading flagged two further cross-references as probably stale: "Section 4.7
+measures it", for the separation ratio, and "Section 4.1 reports the bound
+alongside the estimate", for K_eff. Both were traced in the rendered document
+and both are correct - the ratio is measured in Section 4.7 and the K_eff bound
+is reported in Section 4.1. They are recorded here because a review round that
+lists only confirmed defects gives no sense of how many suspicions were raised
+and discarded, and because neither was changed.
 
 ## What this round did not resolve
 
