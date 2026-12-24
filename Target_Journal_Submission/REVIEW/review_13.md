@@ -219,3 +219,79 @@ and needed no change. Three things are worth recording as checked rather than si
   back-transform honestly were not retained, and that convolutional networks on raw spectra
   are an open question the framework can answer and this study does not. Nothing in it
   overstates what was done.
+
+---
+
+## Third pass: looking at the figures
+
+The figures had never been looked at. They are also result files, so the provenance
+defect of F19 had quietly replaced them with quick-mode versions too, and regenerating
+them was the first step. Four defects were then visible on sight.
+
+## F28 — Eleven series shared seven colours in legends where colour was the only key
+
+The palette is Paul Tol's bright qualitative scheme, seven colours, indexed modulo its
+length. With eleven prediction problems, Fig. 3(b) gave four pairs the same colour —
+Austrian phosphorus and Québec SOM, Austrian SOC and Québec clay, Austrian pH and Québec
+pH, the gas-sensor array and multi-instrument SERS — so the legend could not be used to
+tell them apart. Fig. 1 and Fig. 2(b) had the same wrap over groups and over thirteen
+rules.
+
+**Fixed** by adding a second channel rather than more colours: beyond about eight,
+qualitative colours stop being reliably distinguishable and would not survive a greyscale
+print. Each series now carries a marker, line style or hatch that advances whenever the
+colour wraps, so every series is unique on two channels at once.
+
+## F29 — Figure 2 plotted mixed units, and said the opposite of what the paper measures
+
+Both panels plotted optimism in raw loss units pooled over prediction problems whose
+losses are on different scales. One of those is a clay content in g/kg, three orders of
+magnitude larger than the rest, so it set the axis and the other ten benchmarks were drawn
+as a flat line at zero. The figure said optimism happens on one benchmark. The text says
+the opposite, and §4.1 explains at length why every aggregate in the paper is expressed
+relative to the median candidate's loss — a convention the figure did not follow.
+
+**Fixed.** Both panels now use that same denominator. Because the relative scale has its
+own outlier — on the SERS problem the median candidate's loss is near zero, so every ratio
+for it is inflated — the axis is symmetric-logarithmic, linear within ±10 %, which shows
+all eleven benchmarks without letting any one of them flatten the others. Units whose
+median candidate achieved exactly zero are dropped, as §4.1 already does for its relative
+figures, and the build prints how many.
+
+Two further things came out of that rewrite. The old y-axis label read "optimism (reported
+− true new-group loss)", which is **the sign convention backwards**: the stored quantity
+is true − reported, positive when optimistic. And the caption promised "vertical bars
+bootstrap 95 % confidence intervals of the mean", which the rewrite had removed because
+those intervals are in raw units; rather than invent relative intervals, the caption now
+describes what is drawn and points to Table 4 for the means and their intervals.
+
+## F30 — Section 4.9 reported one tier and cited exhibits showing another (serious)
+
+Section 4.9 opens "Table 4 and Fig. 7 report coverage of the intervals…" and then gives
+coverage and widths at the 90 % level. Those came from `alpha_sweep.csv`, which carried no
+tier column and therefore pooled **all 82** deployment groups, while Table 4 and Fig. 7
+report the **38** primary ones. Every number a reader cross-checked differed: the text
+gave BBC-CV (group) a mean width of 8.3238 where the figure's whole axis topped out at
+0.22, because the secondary tier includes the clay content in g/kg.
+
+**Fixed.** The sweep now records the tier, the prose is restricted to the primary tier so
+that it agrees with both exhibits it cites, and Table S3 reports both tiers in a labelled
+column with a caption saying which is which. Checked after rebuilding: BBC-CV (group)
+coverage 0.61 in the text and 0.61 in Table 4, widths now 0.04 to 0.23 in both the text
+and Fig. 7.
+
+## F31 — Panel titles overran their panels and collided
+
+In Figs. 2 and 7 the left panel's title ran past its axes and overlapped the right panel's
+title, so the rendered figures read "…per held-out group(b) By benchmark" and "…(Wilson
+95% C(b) Interval width". Neither figure called `tight_layout`.
+
+**Fixed**: shorter titles, a smaller title font, and `tight_layout` on both.
+
+## What the figure pass adds to the pattern
+
+Every one of these was visible at a glance and invisible to every check in the repository,
+because a figure is a result file: its numbers are real and traceable whatever they are
+plotted on, whatever colour they are drawn in, and whichever tier they come from. F30 is
+the same defect as F19 in a different place — the text and the exhibit it cites were
+computed over different units — and it is the one a referee would have found first.

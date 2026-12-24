@@ -159,20 +159,38 @@ def main():
     p = os.path.join(a.results, "alpha_sweep.csv")
     if os.path.exists(p):
         sw = pd.read_csv(p)
-        g = (sw.groupby(["rule", "nominal"])
+        # Report the tier. The sweep used to pool both, so this table's n of
+        # 82 sat beside a main-text Table 4 whose n is 38, with nothing
+        # saying they covered different units.
+        keys = ["rule", "nominal"]
+        if "tier" in sw.columns:
+            keys = ["tier"] + keys
+        g = (sw.groupby(keys)
                .agg(coverage=("interval_covers", "mean"),
                     width=("interval_width", "mean"),
                     n=("interval_covers", "size")).reset_index())
-        rows = [[_name(r["rule"]), f"{float(r['nominal']):.0%}",
-                 f"{r['coverage']:.3f}", f"{r['width']:.4f}", str(int(r["n"]))]
+        if "tier" in g.columns:
+            g = g.sort_values(["tier", "rule", "nominal"],
+                              ascending=[False, True, True])
+        rows = [([str(r["tier"])] if "tier" in g.columns else [])
+                + [_name(r["rule"]), f"{float(r['nominal']):.0%}",
+                   f"{r['coverage']:.3f}", f"{r['width']:.4f}",
+                   str(int(r["n"]))]
                 for _, r in g.iterrows()]
-        add_table(doc, rows, ["Rule", "Nominal level", "Empirical coverage",
-                              "Mean width", "n"],
+        add_table(doc, rows,
+                  (["Tier"] if "tier" in g.columns else [])
+                  + ["Rule", "Nominal level", "Empirical coverage",
+                     "Mean width", "n"],
                   "Coverage of the next-group intervals recomputed from the "
                   "stored matrices at four nominal levels. No inference is "
                   "drawn from this sweep; it is reported to show that the "
                   "comparison between rules is not an artefact of one "
-                  "arbitrary level.", None, font=8, label="Table S3")
+                  "arbitrary level. The primary tier is the one reported in "
+                  "the main text, in Table 4 and in Fig. 7; the secondary "
+                  "tier adds the further soil properties measured on the same "
+                  "spectra, whose widths are in mixed units and are dominated "
+                  "by the clay content modelled in g/kg.",
+                  None, font=8, label="Table S3")
     else:
         para(doc, "The coverage sweep was not available in this run.",
              spacing=1.5)

@@ -66,6 +66,37 @@ def _short(k: str) -> str:
 
 CB = ["#4477AA", "#EE6677", "#228833", "#CCBB44", "#66CCEE", "#AA3377", "#BBBBBB"]
 
+# Paul Tol's bright qualitative scheme has seven colours and this study has
+# eleven prediction problems and thirteen selection rules, so indexing it
+# modulo its length gave four pairs of series the same colour in a legend
+# where colour was the only thing telling them apart. Adding more colours is
+# not the answer: beyond about eight, qualitative colours stop being reliably
+# distinguishable, and these have to survive a greyscale print. Each series
+# therefore carries a second channel that advances when the colour wraps.
+_MARKERS = ("o", "s", "^", "D")
+_LINESTYLES = ("-", "--", ":", "-.")
+_HATCHES = ("", "///", "...", "xxx")
+
+
+def _c(i: int) -> str:
+    """Colour for series i."""
+    return CB[i % len(CB)]
+
+
+def _marker(i: int) -> str:
+    """Marker for series i; differs whenever the colour repeats."""
+    return _MARKERS[(i // len(CB)) % len(_MARKERS)]
+
+
+def _ls(i: int):
+    """Line style for series i; differs whenever the colour repeats."""
+    return _LINESTYLES[(i // len(CB)) % len(_LINESTYLES)]
+
+
+def _hatch(i: int) -> str:
+    """Bar hatching for series i; differs whenever the colour repeats."""
+    return _HATCHES[(i // len(CB)) % len(_HATCHES)]
+
 
 def _save(fig, figdir: str, name: str):
     for ext in ("pdf", "png"):
@@ -106,8 +137,8 @@ def fig_data_overview(inv: Dict, figdir: str, data_root: str):
                else np.arange(ds.X.shape[1]))
         for i, g in enumerate(gs):
             m = ds.groups == g
-            ax.plot(xax, ds.X[m].mean(axis=0), color=CB[i % len(CB)], lw=0.7,
-                    label=str(g))
+            ax.plot(xax, ds.X[m].mean(axis=0), color=_c(i), lw=0.7,
+                    ls=_ls(i), label=str(g))
         ax.set_title(DS_LABEL.get(k, k), fontsize=7)
         ax.set_xlabel("wavelength (nm)" if ds.feature_axis is not None
                       else "feature index")
@@ -139,41 +170,86 @@ def fig_data_overview(inv: Dict, figdir: str, data_root: str):
     _save(fig, figdir, "fig1_data_overview")
 
 
-def fig_optimism(df: pd.DataFrame, st: Dict, figdir: str):
+def fig_optimism(df: pd.DataFrame, st: Dict, dec: pd.DataFrame, figdir: str):
+    """Optimism per rule, on the scale that lets the benchmarks be compared.
+
+    Both panels used to plot optimism in raw loss units pooled over prediction
+    problems whose losses are on different scales. One of those problems is a
+    clay content in g/kg, whose losses are three orders of magnitude larger
+    than the others, so it set the axis and the remaining ten benchmarks were
+    drawn as a flat line at zero. The figure said that optimism happens on one
+    benchmark, which is the opposite of what the paper measures. Every
+    aggregate in the text is expressed as a percentage of the median
+    candidate's loss on the same held-out group, and these panels now use the
+    same denominator.
+    """
     rules = [r for r in RULE_ORDER if r in set(df["rule"])]
-    fig, axes = plt.subplots(1, 2, figsize=(7.1, 2.9),
-                             gridspec_kw={"width_ratios": [1.35, 1]})
+    scale = (dec[["dataset", "held_out_group", "median_out_all_candidates"]]
+             .drop_duplicates(["dataset", "held_out_group"]))
+    d = df.merge(scale, on=["dataset", "held_out_group"], how="left")
+    den = pd.to_numeric(d["median_out_all_candidates"], errors="coerce")
+    # A unit whose median candidate achieves exactly zero admits no relative
+    # scale; Section 4.1 excludes those units from the relative figures and
+    # states that it does, so they are dropped here too rather than plotted
+    # as an infinity.
+    d["rel"] = np.where(den.to_numpy() != 0,
+                        100.0 * pd.to_numeric(d["optimism"],
+                                              errors="coerce") / den, np.nan)
+    n_drop = int(d["rel"].isna().sum() - pd.to_numeric(
+        d["optimism"], errors="coerce").isna().sum())
+
+    fig, axes = plt.subplots(1, 2, figsize=(7.1, 3.2),
+                             gridspec_kw={"width_ratios": [1.3, 1]})
     ax = axes[0]
     for i, r in enumerate(rules):
-        v = df.loc[df["rule"] == r, "optimism"].to_numpy(dtype=float)
+        v = d.loc[d["rule"] == r, "rel"].to_numpy(dtype=float)
         v = v[np.isfinite(v)]
-        ax.scatter(np.full(v.size, i) + np.random.default_rng(i).normal(0, .06, v.size),
-                   v, s=7, alpha=.55, color=CB[i % len(CB)], edgecolors="none")
+        if not v.size:
+            continue
+        ax.scatter(np.full(v.size, i)
+                   + np.random.default_rng(i).normal(0, .06, v.size),
+                   v, s=7, alpha=.55, color=_c(i), marker=_marker(i),
+                   edgecolors="none")
         ax.hlines(np.median(v), i - .3, i + .3, color="k", lw=1.2)
-        rec = st["rules"]["per_rule"].get(r, {})
-        ci = rec.get("mean_optimism_ci95", (np.nan, np.nan))
-        ax.vlines(i, ci[0], ci[1], color="k", lw=0.8)
     ax.axhline(0, color="0.3", lw=0.8, ls="--")
     ax.set_xticks(range(len(rules)))
-    ax.set_xticklabels([_lab(r) for r in rules], rotation=35, ha="right", fontsize=6)
-    ax.set_ylabel("optimism  (reported − true new-group loss)")
-    ax.set_title("(a) Reported performance minus truth, per held-out group", loc="left")
+    ax.set_xticklabels([_lab(r) for r in rules], rotation=35, ha="right",
+                       fontsize=6)
+    ax.set_ylabel("optimism (true \u2212 reported),\n% of median "
+                  "candidate's loss")
+    ax.set_yscale("symlog", linthresh=10)
+    ax.set_title("(a) Per held-out group", loc="left", fontsize=8)
 
     ax = axes[1]
-    dsk = sorted(df["dataset"].unique())
+    dsk = sorted(d["dataset"].unique())
     w = 0.8 / max(len(rules), 1)
     for i, r in enumerate(rules):
-        vals = [np.nanmean(df[(df["rule"] == r) & (df["dataset"] == d)]["optimism"])
-                for d in dsk]
+        vals = [np.nanmean(d[(d["rule"] == r) & (d["dataset"] == k)]["rel"])
+                for k in dsk]
         ax.bar(np.arange(len(dsk)) + i * w - 0.4, vals, width=w,
-               color=CB[i % len(CB)], label=_lab(r).replace("\n", " "))
+               color=_c(i), hatch=_hatch(i), edgecolor="white", linewidth=0.2,
+               label=_lab(r).replace("\n", " "))
     ax.axhline(0, color="0.3", lw=0.8)
     ax.set_xticks(range(len(dsk)))
-    ax.set_xticklabels([_short(d) for d in dsk],
-                       rotation=20, ha="right", fontsize=6)
-    ax.set_ylabel("mean optimism")
-    ax.set_title("(b) By benchmark", loc="left")
-    ax.legend(fontsize=5, ncol=2, frameon=False)
+    ax.set_xticklabels([_short(k) for k in dsk], rotation=30, ha="right",
+                       fontsize=6)
+    ax.set_ylabel("mean optimism (true \u2212 reported),\n% of median "
+                  "candidate's loss")
+    # Three orders of magnitude separate the benchmarks on this axis, because
+    # on the SERS problem most spectrometers are classified almost perfectly
+    # and the median candidate's loss there is near zero, which inflates every
+    # ratio for that problem. A linear axis lets that one benchmark set the
+    # scale and flattens the other ten to nothing, which is the defect this
+    # figure had in raw units. A symmetric log axis shows all eleven.
+    ax.set_yscale("symlog", linthresh=10)
+    ax.set_title("(b) By benchmark", loc="left", fontsize=8)
+    # Outside the axes: inside, the legend covered the top y-axis tick label.
+    ax.legend(fontsize=5, ncol=2, frameon=False,
+              loc="upper center", bbox_to_anchor=(0.5, -0.42))
+    fig.tight_layout()
+    if n_drop:
+        print(f"  [fig] fig2: {n_drop} unit(s) with a zero-loss median "
+              "candidate are outside the relative scale")
     _save(fig, figdir, "fig2_optimism_by_rule")
 
 
@@ -236,7 +312,7 @@ def fig_decomposition(dec: pd.DataFrame, figdir: str):
     for i, k in enumerate(dsk):
         g = d[d["dataset"] == k]
         ax.scatter(g["mean_shift_all_candidates"], g["shift_rand_selected"],
-                   s=16, color=CB[i % len(CB)], alpha=.8,
+                   s=16, color=_c(i), marker=_marker(i), alpha=.8,
                    label=_short(k), edgecolors="none")
     lim = np.nanpercentile(np.r_[d["mean_shift_all_candidates"],
                                  d["shift_rand_selected"]], [1, 99])
@@ -311,7 +387,8 @@ def fig_coverage(st: Dict, figdir: str):
     ax.set_ylabel("empirical coverage")
     ax.set_ylim(0, 1.05)
     ax.legend(fontsize=6, frameon=False)
-    ax.set_title("(a) Coverage of next-group intervals (Wilson 95% CI)", loc="left")
+    # The long form of this title overran its panel and collided with (b).
+    ax.set_title("(a) Coverage, with Wilson 95 % CI", loc="left", fontsize=8)
 
     ax = axes[1]
     w = [pr[r].get("mean_interval_width", np.nan) for r in rules]
@@ -320,7 +397,8 @@ def fig_coverage(st: Dict, figdir: str):
     ax.set_xticks(range(len(rules)))
     ax.set_xticklabels([_lab(r) for r in rules], rotation=35, ha="right", fontsize=6)
     ax.set_ylabel("mean interval width (loss units)")
-    ax.set_title("(b) Interval width", loc="left")
+    ax.set_title("(b) Interval width", loc="left", fontsize=8)
+    fig.tight_layout()
     _save(fig, figdir, "fig7_coverage")
 
 
@@ -704,7 +782,7 @@ def make_all(results_dir: str, figdir: str, tabdir: str,
             fig_data_overview(inv, figdir, os.path.abspath(data_root))
         except Exception as exc:
             print(f"  [fig] data overview skipped: {exc}")
-    fig_optimism(df, st, figdir)
+    fig_optimism(df, st, dec, figdir)
     fig_decomposition(dec, figdir)
     fig_true_loss(df, figdir)
     fig_coverage(st, figdir)

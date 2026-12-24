@@ -613,6 +613,11 @@ def collect(results_dir: str) -> Dict[str, object]:
     if os.path.exists(p):
         a = pd.read_csv(p)
         V["_alpha"] = a
+        # The prose in Section 4.9 cites Table 4 and Fig. 7 in the same
+        # sentence, and both report the primary tier, so the sweep behind that
+        # prose is restricted to the same units.
+        if "tier" in a.columns and (a["tier"] == "primary").any():
+            a = a[a["tier"] == "primary"]
         V["alpha_sweep"] = {}
         for (rule, nom), g in a.groupby(["rule", "nominal"]):
             cov = float(g["interval_covers"].mean())

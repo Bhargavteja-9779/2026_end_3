@@ -432,12 +432,21 @@ def build(doc, V, figdir, tabdir, cites):
     for t in results_analyst_terms(V):
         P(t)
     add_figure(doc, os.path.join(figdir, "fig2_optimism_by_rule.png"), 2,
-               "Optimism of each selection rule, that is the amount by which the "
-               "reported figure flattered the loss actually realised on the "
-               "held-out group. (a) One point per deployment group; positive "
-               "values are over-optimistic. Horizontal bars are medians, "
-               "vertical bars bootstrap 95 % confidence intervals of the mean. "
-               "(b) Mean optimism per prediction problem.")
+               "Optimism of each selection rule, that is the amount by which "
+               "the reported figure flattered the loss actually realised on "
+               "the held-out group, as a percentage of the median candidate's "
+               "loss on that same group. Positive values are over-optimistic. "
+               "(a) One point per deployment group, with horizontal bars at "
+               "the medians. (b) Mean per prediction problem. Both axes are "
+               "symmetric-logarithmic, linear within \u00b110 %: the "
+               "benchmarks span three orders of magnitude on this scale, "
+               "because on the multi-instrument SERS problem the median "
+               "candidate's loss is near zero and every ratio for that "
+               "problem is correspondingly inflated, and a linear axis would "
+               "let it flatten the other ten. The means and their bootstrap "
+               "confidence intervals in loss units are in Table 4; the "
+               "deployment groups whose median candidate achieved a loss of "
+               "exactly zero admit no relative scale and are not plotted.")
 
     h(doc, "4.2. Which term dominates: selection or shift?", 2)
     for t in results_e3(V):

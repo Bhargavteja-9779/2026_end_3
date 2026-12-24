@@ -188,7 +188,21 @@ def alpha_sweep(results_dir: str) -> pd.DataFrame:
                     "interval_width": float(r.hi - r.lo),
                     "interval_covers": bool(r.lo <= truth <= r.hi),
                 })
-    return pd.DataFrame(rows)
+    out = pd.DataFrame(rows)
+    # Carry the tier, so that a reader of the sweep can tell which units it
+    # covers. Without it the sweep silently pooled all 82 deployment groups
+    # while Table 4 and Fig. 7, which the text cites in the same sentence,
+    # report the 38 primary ones, and every number a reader cross-checked
+    # differed.
+    rp = os.path.join(results_dir, "raw_results.csv")
+    if len(out) and os.path.exists(rp):
+        raw = pd.read_csv(rp)
+        if "tier" in raw.columns:
+            tiers = (raw[["dataset", "held_out_group", "tier"]]
+                     .astype({"held_out_group": str})
+                     .drop_duplicates(["dataset", "held_out_group"]))
+            out = out.merge(tiers, on=["dataset", "held_out_group"], how="left")
+    return out
 
 
 def group_count_sweep(results_dir: str, seed: int = 20260101) -> pd.DataFrame:
