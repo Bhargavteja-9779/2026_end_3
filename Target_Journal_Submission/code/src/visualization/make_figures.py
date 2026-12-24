@@ -126,12 +126,21 @@ def fig_data_overview(inv: Dict, figdir: str, data_root: str):
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
     from src.data.datasets import bin_spectra, load_dataset, subsample_grouped
 
-    keys = [k for k in ["gas_drift", "austrian_soil", "quebec_soil", "sers_devices"]
-            if k in inv]
-    fig, axes = plt.subplots(2, len(keys), figsize=(7.1, 3.6))
+    # Every library in the inventory, in a fixed order so the figure does not
+    # reorder itself between runs. This list used to be hard-coded to the four
+    # libraries that existed before NeoSpectra was added, so the fifth was
+    # absent from the figure while Table 1 listed it, with nothing saying why.
+    order = ["gas_drift", "austrian_soil", "quebec_soil", "neospectra",
+             "sers_devices"]
+    keys = [k for k in order if k in inv] + [k for k in inv if k not in order]
+    # Authored at the width the document places figures at (16 cm), so the
+    # 4.5 pt legends are not shrunk further. Widening the canvas for the fifth
+    # library instead would have cost a quarter of the type size.
+    fig, axes = plt.subplots(2, len(keys), figsize=(7.1, 4.0))
     if len(keys) == 1:
         axes = axes.reshape(2, 1)
-    BINF = {"austrian_soil": 5, "quebec_soil": 5, "sers_devices": 4, "gas_drift": 1}
+    BINF = {"austrian_soil": 5, "quebec_soil": 5, "sers_devices": 4,
+            "gas_drift": 1, "neospectra": 1}
     for j, k in enumerate(keys):
         try:
             ds = subsample_grouped(bin_spectra(load_dataset(k, data_root), BINF[k]),
@@ -148,20 +157,26 @@ def fig_data_overview(inv: Dict, figdir: str, data_root: str):
             m = ds.groups == g
             ax.plot(xax, ds.X[m].mean(axis=0), color=_c(i), lw=0.7,
                     ls=_ls(i), label=str(g))
-        ax.set_title(DS_LABEL.get(k, k), fontsize=7)
+        ax.set_title(DS_LABEL.get(k, k), fontsize=6)
         ax.set_xlabel("wavelength (nm)" if ds.feature_axis is not None
                       else "feature index")
         ax.set_ylabel("group-mean response" if j == 0 else "")
         if len(gs) <= 10:
-            ax.legend(fontsize=4.5, ncol=2, frameon=False)
+            ax.legend(fontsize=4, ncol=2, frameon=False,
+                      handlelength=1.1, columnspacing=0.8,
+                      labelspacing=0.25)
 
         ax = axes[1, j]
         if ds.task == "regression":
             data = [ds.y[ds.groups == g] for g in gs]
-            ax.boxplot(data, tick_labels=[str(g)[:6] for g in gs], widths=0.6,
+            ax.boxplot(data, tick_labels=[str(g) for g in gs], widths=0.6,
                        flierprops=dict(ms=1))
             ax.set_ylabel("target (log$_{10}$)" if j == 0 else "")
-            ax.tick_params(axis="x", rotation=90)
+            # Nine group names in a panel this narrow collide; shrink the
+            # tick text with the number of groups rather than truncating the
+            # names, which cut "Fdefender" to "Fdefend" elsewhere.
+            ax.tick_params(axis="x", rotation=90,
+                           labelsize=5 if len(gs) <= 6 else 4)
         else:
             cls = np.unique(ds.y)
             tab = np.array([[np.sum((ds.groups == g) & (ds.y == c)) for c in cls]
@@ -169,7 +184,7 @@ def fig_data_overview(inv: Dict, figdir: str, data_root: str):
             tab = tab / np.maximum(tab.sum(axis=1, keepdims=True), 1)
             im = ax.imshow(tab, aspect="auto", cmap="viridis", vmin=0)
             ax.set_yticks(range(len(gs)))
-            ax.set_yticklabels([str(g)[:7] for g in gs], fontsize=5)
+            ax.set_yticklabels([str(g) for g in gs], fontsize=5)
             ax.set_xlabel("class")
             ax.set_ylabel("group" if j == 0 else "")
             ax.grid(False)

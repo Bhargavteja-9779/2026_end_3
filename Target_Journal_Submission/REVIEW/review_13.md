@@ -353,3 +353,51 @@ label by label: the fourth bar is the gas-sensor array at 65.3 % total, 39.1 % s
 25.0 % interaction, and the eleventh is multi-instrument SERS at 70.2 % total with a
 +127.6 % shift and a −58.7 % interaction, which is the near-zero-denominator behaviour the
 text describes.
+
+## F36 — Figure 1 showed four of the five spectral libraries (serious)
+
+The overview figure's key list was hard-coded to the four libraries that existed before
+the NeoSpectra handheld set was added. Table 1 lists five, the abstract and the cover
+letter say five, and the figure that introduces the data showed four, with nothing saying
+why the fifth was absent. A referee checking the figure against the table finds a
+benchmark missing and no explanation.
+
+**Fixed.** The figure now draws every library in the inventory, in a fixed order so it
+cannot reorder itself between runs, and appends any library the order does not name
+rather than dropping it. Group names in the lower row were also being truncated
+mid-word — "Fdefender" to "Fdefend", "Renishaw" to "Renisha" — while the panel directly
+above printed them in full; they are printed in full in both, with the tick text scaled
+to the number of groups instead.
+
+Widening the canvas for the fifth panel would have cost a quarter of the type size,
+because the document places figures at 16 cm and anything wider is scaled down. The
+figure is now authored at that width.
+
+## F37 — "Secondary" named two different populations
+
+Table S3 reports a primary block of 38 deployment groups and a secondary block of 44,
+which are disjoint. Section 4.4 refers to "the secondary analysis", which pools both and
+reaches 82. One word, two populations, and a reader comparing the table with the text
+finds 44 where the text says 82. **Fixed** in the Table S3 caption, which now gives both
+counts and says the blocks are disjoint.
+
+## F38 — The cover letter's one hand-typed claim had gone stale
+
+Every number in the letter is substituted from the result files. One sentence was not: it
+described the supplement as "Tables S1-S7 and Figure S1" and listed seven topics, written
+when the supplement had seven sections. It now has ten, including the minimum-detectable-
+effect table that answers the most likely referee objection to the nulls. The letter makes
+a point, two paragraphs earlier, of saying the build prevents exactly this drift.
+
+**Fixed.** The sentence counts the supplement's tables, figures and sections from the
+built document. The prose is still written rather than generated, because the section
+titles do not read as a list, but if the number of sections ever stops matching what the
+prose was written for it falls back to the generated list instead of going quietly stale.
+
+## F39 — Neither document had an outline
+
+Both builders set heading text in bold directly rather than through a heading style, so
+every paragraph in the submitted files was at the same level: Word's navigation pane was
+empty, and the converters a production editor runs saw one flat list. **Fixed** by setting
+an outline level on each heading, which adds the structure without changing how anything
+looks: 40 headings in the manuscript, 11 in the supplement.

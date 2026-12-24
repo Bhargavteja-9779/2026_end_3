@@ -37,7 +37,7 @@
     "crossref_year": 2018,
     "expected_year": 2018,
     "type": "journal-article",
-    "source_index": "openalex",
+    "source_index": "crossref",
     "n_authors": 3,
     "status": "ok"
   },

@@ -87,7 +87,23 @@ def h(doc, text, level=1, space_before=12):
     r.font.name = SERIF
     r.font.size = Pt(13 if level == 1 else 12)
     r.italic = level >= 3
+    # Give the heading an outline level. The run formatting above is direct,
+    # so the document had no outline at all: Word's navigation pane and the
+    # converters a production editor runs saw one flat list of paragraphs.
+    # Setting outlineLvl adds the structure without changing how it looks.
+    _set_outline_level(p, level)
     return p
+
+
+def _set_outline_level(p, level: int):
+    from docx.oxml.ns import qn
+    from docx.oxml import OxmlElement
+    pr = p._p.get_or_add_pPr()
+    for old_el in pr.findall(qn("w:outlineLvl")):
+        pr.remove(old_el)
+    el = OxmlElement("w:outlineLvl")
+    el.set(qn("w:val"), str(max(0, min(8, int(level) - 1))))
+    pr.append(el)
 
 
 # Emphasis markup. A single asterisk opens italics only where Markdown would

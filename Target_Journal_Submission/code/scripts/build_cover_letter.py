@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -20,7 +21,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Cm, Pt
 
 from build_manuscript import _set_base_style, para
-from manuscript_text import _word
+from manuscript_text import _and_list, _word
 from manuscript_text import TITLE
 from src.statistics.report_values import collect
 
@@ -43,12 +44,59 @@ SUGGESTED_REFEREES = [
 ]
 
 
+def _describe_supplement(path: str) -> str:
+    """Describe the supplement, counting its exhibits from the built file.
+
+    The prose is written for a known set of sections, because the section
+    titles do not read as a list (two of them carry internal commas and two
+    differ only by a qualifier). The counts and the section total come from
+    the document, and a change in the number of sections falls back to the
+    generated list rather than leaving the prose silently stale, which is
+    what the typed version of this sentence did.
+    """
+    WRITTEN_FOR = 10
+    prose = ("the candidate grid in full, the ablation of the "
+             "empirical-Bayes rule, interval coverage at four nominal "
+             "levels, the group-count sweep both pooled and within each "
+             "problem, the robustness variants, the separation ratio per "
+             "problem together with its performance as a predictor, the "
+             "minimum detectable effect behind every null, and results per "
+             "prediction problem")
+    titles, ntab, nfig = [], 0, 0
+    try:
+        import docx as _docx
+        d = _docx.Document(path)
+    except Exception:
+        return prose
+    for par in d.paragraphs:
+        t = par.text.strip()
+        m = re.match(r"^S(\d+)\.\s+(.*)$", t)
+        if m:
+            ti = m.group(2).strip()
+            titles.append(ti[0].lower() + ti[1:] if ti else ti)
+        if re.match(r"^Table S\d+\.", t):
+            ntab += 1
+        if re.match(r"^Figure S\d+\.", t):
+            nfig += 1
+    if not titles:
+        return prose
+    body = prose if len(titles) == WRITTEN_FOR else _and_list(titles)
+    bits = []
+    if ntab:
+        bits.append("Tables S1-S%d" % ntab if ntab > 1 else "Table S1")
+    if nfig:
+        bits.append("Figures S1-S%d" % nfig if nfig > 1 else "Figure S1")
+    return body + (" (" + " and ".join(bits) + ")" if bits else "")
+
+
 def main():
     ap = argparse.ArgumentParser()
     here = os.path.dirname(os.path.abspath(__file__))
     root = os.path.abspath(os.path.join(here, "..", ".."))
     ap.add_argument("--results", default=os.path.join(root, "results"))
     ap.add_argument("--out", default=os.path.join(root, "manuscript"))
+    ap.add_argument("--supp", default=os.path.join(root, "supplementary",
+                                                   "supplementary_material.docx"))
     args = ap.parse_args()
 
     V = collect(args.results)
@@ -192,11 +240,12 @@ def main():
       "selection rule beats current practice at the threshold at which the "
       "paper reports that none does.")
 
-    P("Supplementary material accompanies the manuscript: the candidate grid "
-      "in full, the ablation of the empirical-Bayes rule, interval coverage at "
-      "four nominal levels, the group-count sweep, the robustness variants, "
-      "the separation ratio per problem, and results per prediction problem "
-      "(Tables S1-S7 and Figure S1).")
+    # Read the supplement rather than describing it from memory. The typed
+    # version of this sentence named Tables S1-S7 and seven topics long after
+    # the supplement had grown to ten sections, which is exactly the drift the
+    # paragraph above claims the build prevents.
+    P("Supplementary material accompanies the manuscript: "
+      + _describe_supplement(args.supp) + ".")
 
     P("The manuscript is original, has not been published previously, and is "
       "not under consideration elsewhere. All authors have approved the "

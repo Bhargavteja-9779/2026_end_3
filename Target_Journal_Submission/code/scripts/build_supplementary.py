@@ -191,11 +191,15 @@ def main():
                   "stored matrices at four nominal levels. No inference is "
                   "drawn from this sweep; it is reported to show that the "
                   "comparison between rules is not an artefact of one "
-                  "arbitrary level. The primary tier is the one reported in "
-                  "the main text, in Table 4 and in Fig. 7; the secondary "
-                  "tier adds the further soil properties measured on the same "
-                  "spectra, whose widths are in mixed units and are dominated "
-                  "by the clay content modelled in g/kg.",
+                  "arbitrary level. The primary rows are the 38 deployment "
+                  "groups reported in the main text, in Table 4 and in "
+                  "Fig. 7. The secondary rows are the 44 further deployment "
+                  "groups that the additional soil properties contribute, "
+                  "measured on the same spectra; their widths are in mixed "
+                  "units and are dominated by the clay content modelled in "
+                  "g/kg. Note that the secondary analysis referred to in "
+                  "Section 4.4 pools both sets and so reaches 82 groups, "
+                  "whereas the two blocks of rows here are disjoint.",
                   None, font=8, label="Table S3")
     else:
         para(doc, "The coverage sweep was not available in this run.",
