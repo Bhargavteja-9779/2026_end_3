@@ -353,6 +353,45 @@ class Cites:
 # main
 # --------------------------------------------------------------------------
 
+
+def check_provenance(tabdir: str, results_dir: str, figdir: str = None):
+    """Refuse to build from tables or figures produced by a different run.
+
+    The tables are result files like any other, so every number in them traces
+    and the claim audit passes whatever run produced them. That is how a
+    quick-mode table reached a built manuscript: the quick run was redirected
+    with --out, but tables and figures were written to fixed project paths.
+    The stamp written by make_all is the only thing that distinguishes them.
+    """
+    import json as _json
+    want = os.path.abspath(results_dir)
+    for d, what in ((tabdir, "tables"), (figdir, "figures")):
+        if not d:
+            continue
+        p = os.path.join(d, "_provenance.json")
+        if not os.path.exists(p):
+            raise SystemExit(
+                f"[build] {what} carry no provenance stamp. Run the figures "
+                "stage so the tables and figures record which run they came "
+                f"from:\n  python run_all.py --mode full --secondary "
+                f"--stages figures --out {results_dir}")
+        with open(p) as fh:
+            stamp = _json.load(fh)
+        if stamp.get("mode") != "full":
+            raise SystemExit(
+                f"[build] the {what} were produced by a "
+                f"{stamp.get('mode')!r} run, not a full one. Quick-mode "
+                "numbers are real numbers from reduced grids, so no "
+                "number-level check can catch them in a document. Rebuild "
+                "them from the full results before building.")
+        if stamp.get("results_dir") != want:
+            raise SystemExit(
+                f"[build] the {what} were produced from "
+                f"{stamp.get('results_dir')!r} but this build reads "
+                f"{want!r}. Rebuild them from the results you are building "
+                "from.")
+
+
 def main():
     ap = argparse.ArgumentParser()
     here = os.path.dirname(os.path.abspath(__file__))
@@ -377,6 +416,7 @@ def main():
     if not 3 <= len(mt.HIGHLIGHTS) <= 5:
         raise SystemExit("Elsevier allows 3-5 highlights")
 
+    check_provenance(args.tables, args.results, args.figures)
     doc = Document()
     _set_base_style(doc)
     sec = doc.sections[0]
@@ -440,6 +480,33 @@ def main():
             f"contradict it: {detail}. Rewrite the title, highlights, abstract "
             "and conclusions around what the data show before rebuilding.")
     print(f"[manuscript] negative claim checked against results -> {detail}")
+
+    # A value looked up from the report dictionary is interpolated straight
+    # into prose, so a lookup that returns a container, or a missing key,
+    # prints as Python rather than as a number.  One such sentence reached a
+    # built document: a relative figure is stored as a dict of mean, median,
+    # interval and p-value, and reading it without its "mean" key printed the
+    # whole dict mid-sentence.  Nothing downstream would have caught it: every
+    # number in it is real and traceable, so the claim audit passes.
+    doc_text = "\n".join(p.text for p in doc.paragraphs)
+    for tb in doc.tables:
+        doc_text += "\n" + " ".join(c.text for r in tb.rows for c in r.cells)
+    bad = []
+    patterns = [re.escape("{'"), re.escape("': '"),
+                r"\bn/a\b", r"\bNone\b", r"\bnan\b", r"\binf\b",
+                r"\bdict_\w+", r"<[a-z]+ object at 0x"]
+    for pat in patterns:
+        m = re.search(pat, doc_text)
+        if m:
+            i = m.start()
+            bad.append(f"{m.group(0)!r} in "
+                       f"\u2026{doc_text[max(0, i - 60):i + 60]}\u2026")
+    if bad:
+        raise SystemExit(
+            "[manuscript] the document contains a value that was not resolved "
+            "to a number:\n  " + "\n  ".join(bad) +
+            "\nFix the lookup in manuscript_text.py rather than publishing it.")
+
     print(f"[manuscript] wrote {path}")
     print(f"[manuscript] abstract {n_abs} words; whole document {n_words} words")
     print(f"[manuscript] {len(cites.order)} references cited, "

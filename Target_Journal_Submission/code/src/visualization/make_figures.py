@@ -6,6 +6,7 @@ from ``results/*.csv`` / ``results/statistics.json``.
 from __future__ import annotations
 
 import json
+import datetime as _dt
 import os
 from typing import Dict, List, Optional
 
@@ -28,7 +29,7 @@ RULE_LABEL = {
     "cv_argmin": "CV argmin\n(current practice)", "one_se": "1-SE rule",
     "tt_correct": "TT correction", "bbc_sample": "BBC-CV (sample)",
     "bbc_group": "BBC-CV (group)", "nested_logo": "Nested LOGO-CV",
-    "geb_select": "GEB-Select\n(proposed)", "geb_noshrink": "− EB shrinkage",
+    "geb_select": "GEB-Select\n(this work)", "geb_noshrink": "− EB shrinkage",
     "geb_homoscedastic": "− heteroscedastic $\\sigma_k$",
     "geb_naive_keff": "− effective $K$",
 }
@@ -419,6 +420,25 @@ def _write_table(rows: List[List[str]], header: List[str], path: str,
     print(f"  [tab] {os.path.basename(path)}")
 
 
+def _num(v, fmt: str) -> str:
+    """Format a statistic, or an em dash where the statistic does not exist.
+
+    A paired test over differences that are all exactly zero has no p-value and
+    no effect size, and four rules in the main table are of that kind by
+    construction. Formatting the stored NaN printed the word "nan" in the
+    shipped table.
+    """
+    if v is None:
+        return "\u2014"
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return "\u2014"
+    if f != f or f in (float("inf"), float("-inf")):
+        return "\u2014"
+    return fmt.format(f)
+
+
 def tables(st: Dict, inv: Dict, df: pd.DataFrame, dec: pd.DataFrame,
            sim: Optional[pd.DataFrame], tabdir: str, results_dir: str):
     # T1 dataset inventory
@@ -455,18 +475,23 @@ def tables(st: Dict, inv: Dict, df: pd.DataFrame, dec: pd.DataFrame,
             f"{100*d['frac_optimistic']:.0f}%",
             (f"{d['coverage']:.2f} [{d['coverage_ci95'][0]:.2f}, {d['coverage_ci95'][1]:.2f}]"
              if "coverage" in d else "—"),
-            (f"{p.get('p_value', float('nan')):.4f}" if p else "—"),
-            (f"{p.get('p_holm', float('nan')):.4f}" if p else "—"),
-            (f"{p.get('effect_size_rank_biserial', float('nan')):+.2f}" if p else "—"),
+            _num(p.get("p_value"), "{:.4f}"),
+            _num(p.get("p_holm"), "{:.4f}"),
+            _num(p.get("effect_size_rank_biserial"), "{:+.2f}"),
         ])
     _write_table(rows, ["Selection rule", "Mean deployment loss [95% CI]",
                         "Mean optimism [95% CI]", "Runs reporting optimistically",
                         "Interval coverage [95% CI]", "p (Wilcoxon)", "p (Holm)",
                         "Effect size $r_{rb}$"],
                  os.path.join(tabdir, "table4_main_comparison"),
-                 "Deployment loss, optimism and interval coverage per selection "
-                 "rule, paired over 29 held-out deployment groups. p-values "
-                 "compare each rule with GEB-Select.")
+                 "Deployment loss, optimism and interval coverage per "
+                 "selection rule, paired over "
+                 f"{st['rules'].get('n_units', len(df))} held-out deployment "
+                 "groups. p-values compare each rule with the cross-validated "
+                 "minimum, which is current practice. An em dash in the test "
+                 "columns means the rule selected the identical pipeline on "
+                 "every unit, so every paired difference is exactly zero and "
+                 "no paired test exists.")
 
     # T3 decomposition
     dd = st["decomposition"]
@@ -483,7 +508,8 @@ def tables(st: Dict, inv: Dict, df: pd.DataFrame, dec: pd.DataFrame,
                      (f"{v['p_ne_0']:.4g}" if "p_ne_0" in v else "—"), v["n"]])
     _write_table(rows, ["Component", "Mean", "95% CI", "Median", "p (≠0)", "n"],
                  os.path.join(tabdir, "table3_decomposition"),
-                 "Decomposition of deployment optimism over 29 held-out groups.")
+                 "Decomposition of deployment optimism over "
+                 f"{st['rules'].get('n_units', len(df))} held-out groups.")
 
     # T4 ablation
     rows = []
@@ -646,6 +672,32 @@ def make_all(results_dir: str, figdir: str, tabdir: str,
     dec = pd.read_csv(os.path.join(results_dir, "decomposition.csv"))
     sp = os.path.join(results_dir, "simulation.csv")
     sim = pd.read_csv(sp) if os.path.exists(sp) else None
+
+    # Record which run these tables and figures came from. The manuscript
+    # builder reads the tables as result files and cannot otherwise tell a
+    # quick-mode table from a full-mode one: every number in it is real, so
+    # the claim audit passes either way. A quick-mode table did reach a built
+    # manuscript this way, which is what this stamp exists to prevent.
+    env = {}
+    ep = os.path.join(results_dir, "environment.json")
+    if os.path.exists(ep):
+        with open(ep) as fh:
+            env = json.load(fh)
+    stamp = {
+        "mode": env.get("mode", "unknown"),
+        "results_dir": os.path.abspath(results_dir),
+        "n_units": st.get("rules", {}).get("n_units"),
+        "n_candidates_note": "see dataset_inventory.json for per-problem grids",
+        "written_utc": _dt.datetime.now(_dt.timezone.utc).isoformat(
+            timespec="seconds"),
+        "git_commit": env.get("git_commit"),
+    }
+    for d in (tabdir, figdir):
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "_provenance.json"), "w") as fh:
+            json.dump(stamp, fh, indent=2)
+            fh.write("\n")
+    print(f"  [stamp] {stamp['mode']} run, {stamp['n_units']} primary units")
 
     if inv:
         try:

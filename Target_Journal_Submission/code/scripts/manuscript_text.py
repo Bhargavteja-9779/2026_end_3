@@ -319,17 +319,32 @@ def build(doc, V, figdir, tabdir, cites):
         P(t)
 
     h(doc, "2.4. The selection rules this predicts, and how they are tested", 2)
-    for t in theory_geb(V):
+    # Each equation belongs immediately after the sentence that introduces it.
+    # Emitting the prose and then the equations left four paragraphs ending in
+    # a colon with nothing after them and the equations stacked, out of
+    # context, at the end of the section. The map below is indexed on the
+    # paragraphs of theory_geb, and the length is asserted so that adding or
+    # removing a paragraph fails here rather than silently displacing an
+    # equation again.
+    geb = theory_geb(V)
+    assert len(geb) == 6, (
+        f"theory_geb returned {len(geb)} paragraphs, not 6: the equation "
+        "positions below are indexed on them and must be updated together")
+    eqs = {
+        1: [("\u03c3\u0302_k\u00b2 = (1/(G\u22121)) \u03a3_g r_gk\u00b2 ,   "
+             "r_gk = S[g,k] \u2212 (m\u0302 + b\u0302_g + c\u0302_k)", 6)],
+        2: [("K_eff = ( \u03a3_j \u03bb_j )\u00b2 / \u03a3_j \u03bb_j\u00b2", 7)],
+        4: [("\u03c4\u0302\u00b2 = max{ 0 , (K_eff/(K_eff\u22121)) \u00b7 "
+             "mean_k (S\u0304_k \u2212 m\u0304)\u00b2 \u2212 mean_k v\u0302_k } ,  "
+             "v\u0302_k = \u03c3\u0302_k\u00b2/G", 8),
+            ("\u03bc\u0303_k = m\u0304 + [ \u03c4\u0302\u00b2 / ( \u03c4\u0302\u00b2 + "
+             "v\u0302_k ) ] \u00b7 ( S\u0304_k \u2212 m\u0304 ) ,   "
+             "k\u0302 = argmin_k \u03bc\u0303_k", 9)],
+    }
+    for i, t in enumerate(geb):
         P(t)
-    equation(doc, "\u03c3\u0302_k\u00b2 = (1/(G\u22121)) \u03a3_g r_gk\u00b2 ,   "
-                  "r_gk = S[g,k] \u2212 (m\u0302 + b\u0302_g + c\u0302_k)", 6)
-    equation(doc, "K_eff = ( \u03a3_j \u03bb_j )\u00b2 / \u03a3_j \u03bb_j\u00b2", 7)
-    equation(doc, "\u03c4\u0302\u00b2 = max{ 0 , (K_eff/(K_eff\u22121)) \u00b7 "
-                  "mean_k (S\u0304_k \u2212 m\u0304)\u00b2 \u2212 mean_k v\u0302_k } ,  "
-                  "v\u0302_k = \u03c3\u0302_k\u00b2/G", 8)
-    equation(doc, "\u03bc\u0303_k = m\u0304 + [ \u03c4\u0302\u00b2 / ( \u03c4\u0302\u00b2 + "
-                  "v\u0302_k ) ] \u00b7 ( S\u0304_k \u2212 m\u0304 ) ,   "
-                  "k\u0302 = argmin_k \u03bc\u0303_k", 9)
+        for body, num in eqs.get(i, ()):
+            equation(doc, body, num)
     for t in theory_geb_2(V):
         P(t)
 
@@ -1431,13 +1446,24 @@ def results_e4(V):
         "rule deployed a *better* pipeline than the cross-validated minimum. "
         + "; ".join(rows) + ".")
     bd = pl.get(best, {})
+    bs = V.get("bound_span") or {}
     out.append(
         f"The most favourable of them was the {_name(best)}, and even there "
         f"the advantage over current practice was {bd.get('gain', 'n/a')} loss "
-        f"units {bd.get('gain_ci', '')}. Read as bounds rather than as absences of "
-        "evidence, these intervals exclude any improvement larger than a few "
-        "per cent of the loss that current practice already achieves. On these "
-        "benchmarks, with these grids, no criterion computable from the "
+        f"units {bd.get('gain_ci', '')}. Read as bounds rather than as "
+        "absences of evidence, these intervals bound any advantage at "
+        f"{bs.get('lo', 'n/a')} % to {bs.get('hi', 'n/a')} % of the loss that "
+        "current practice already achieves, the loosest of them belonging to "
+        f"the {_name(bs.get('hi_rule', ''))}. Every one of those bounds is "
+        "smaller than the optimism the same workflow carries, "
+        f"{(V.get('total_optimism_randcv_pct') or {}).get('mean', 'n/a')} % on the "
+        "same scale, and "
+        "smaller than the shift term alone, "
+        f"{(V.get('mean_shift_all_candidates_pct') or {}).get('mean', 'n/a')} %, "
+        "which is the "
+        "comparison that matters: the room a better criterion could occupy is "
+        "small beside the room a better validation design already recovers. On "
+        "these benchmarks, with these grids, no criterion computable from the "
         "group-by-candidate loss matrix deploys a materially better pipeline "
         "than taking the minimum.")
     out.append(
@@ -2402,8 +2428,12 @@ def conclusions_text(V):
         "and an empirical-Bayes rule derived specifically for the group-level "
         "winner's curse, were compared with the cross-validated minimum on "
         "identical fitted models; none deployed a materially better pipeline, "
-        "and the intervals reported here bound any advantage at a few per cent "
-        "of the loss current practice achieves. These are bounds rather than "
+        "and the intervals reported here bound any advantage at "
+        f"{(V.get('bound_span') or {}).get('hi', 'n/a')} % of the loss current "
+        "practice achieves or less, against the "
+        f"{(V.get('total_optimism_randcv_pct') or {}).get('mean', 'n/a')} % optimism "
+        "that the same "
+        "workflow carries. These are bounds rather than "
         "absences of evidence: the design would have detected a selection "
         f"term of {V.get('mde_select', 'n/a')} loss units four times in five, "
         "which is smaller than the shift term by an order of magnitude. The "

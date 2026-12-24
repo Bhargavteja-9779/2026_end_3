@@ -2,8 +2,14 @@
 
 | Problem | Task | Mean loss of current practice | Reference SD in the held-out group | RPD | Loss of a constant predictor | Ratio to constant predictor | Groups |
 |---|---|---|---|---|---|---|---|
-| Austrian SOC | regression | 0.183 | 0.245 | 1.36 | — | — | 6 |
-| Gas sensor array | classification | 0.212 | — | — | 0.805 | 0.26 | 10 |
-| NeoSpectra SOC | regression | 0.354 | 0.489 | 1.51 | — | — | 9 |
-| Québec SOM | regression | 0.156 | 0.241 | 1.62 | — | — | 8 |
-| Multi-instrument SERS | classification | 0.027 | — | — | 0.945 | 0.03 | 5 |
+| Austrian phosphorus | regression | 0.416 | 0.377 | 0.90 | — | — | 5 |
+| Austrian SOC | regression | 0.163 | 0.256 | 1.65 | — | — | 6 |
+| Austrian pH | regression | 0.720 | 0.672 | 0.92 | — | — | 5 |
+| Gas sensor array | classification | 0.211 | — | — | 0.818 | 0.26 | 10 |
+| NeoSpectra SOC | regression | 0.309 | 0.495 | 1.66 | — | — | 9 |
+| NeoSpectra clay | regression | 9.166 | 14.353 | 1.62 | — | — | 9 |
+| NeoSpectra pH | regression | 0.825 | 1.257 | 1.57 | — | — | 9 |
+| Québec SOM | regression | 0.133 | 0.241 | 1.94 | — | — | 8 |
+| Québec clay | regression | 104.131 | 150.029 | 1.50 | — | — | 8 |
+| Québec pH | regression | 0.462 | 0.582 | 1.27 | — | — | 8 |
+| Multi-instrument SERS | classification | 0.005 | — | — | 0.950 | 0.00 | 5 |

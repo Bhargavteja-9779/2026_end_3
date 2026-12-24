@@ -433,8 +433,14 @@ def stage_stats(args, out):
 
 def stage_figures(args, out):
     from src.visualization.make_figures import make_all
-    figdir = args.figures or os.path.join(HERE, "..", "figures")
-    tabdir = args.tables or os.path.join(HERE, "..", "tables")
+    # Tables and figures belong beside the results they were computed from.
+    # These used to default to the project's own directories whatever --out
+    # said, so a run redirected to a scratch directory wrote its tables and
+    # figures over the shipped ones - which is how a quick-mode table reached
+    # a built manuscript. They now follow --out, and the project layout is
+    # unchanged because the default --out is the project's results directory.
+    figdir = args.figures or os.path.join(out, "..", "figures")
+    tabdir = args.tables or os.path.join(out, "..", "tables")
     os.makedirs(figdir, exist_ok=True)
     os.makedirs(tabdir, exist_ok=True)
     make_all(out, figdir, tabdir)

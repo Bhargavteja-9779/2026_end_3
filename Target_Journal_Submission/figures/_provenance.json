@@ -1,0 +1,8 @@
+{
+  "mode": "full",
+  "results_dir": "/home/user/2026_end_3/Target_Journal_Submission/results",
+  "n_units": 38,
+  "n_candidates_note": "see dataset_inventory.json for per-problem grids",
+  "written_utc": "2026-12-24T04:29:05+00:00",
+  "git_commit": "beb398511f3f3783b6d546daff1590db0001cd32"
+}

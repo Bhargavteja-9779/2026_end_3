@@ -181,6 +181,24 @@ def collect(results_dir: str) -> Dict[str, object]:
                                  if t.get("frac_changed_selection") is not None
                                  else "n/a"),
         }
+    # The span of the bounds across the rules that actually re-rank candidates.
+    # The manuscript summarised these as "a few per cent", which was true of
+    # most of them and not of the loosest two; the summary is now generated
+    # from the numbers it summarises, so it cannot drift from them again.
+    # Rules whose bound is exactly zero are the ones that never change the
+    # selection, so their bound is a tautology and is excluded.
+    spans = [(t["equivalence_bound_pct_of_reference"], r)
+             for r, t in st["rules"].get(
+                 "pairwise_vs_reference_true_loss", {}).items()
+             if t.get("equivalence_bound_pct_of_reference") not in (None, 0.0)]
+    if spans:
+        spans.sort()
+        V["bound_span"] = {
+            "lo": _fmt(spans[0][0], 1), "hi": _fmt(spans[-1][0], 1),
+            "hi_raw": float(spans[-1][0]), "hi_rule": spans[-1][1],
+            "lo_rule": spans[0][1], "n": len(spans),
+        }
+
     V["pair_opt"] = {}
     for r, t in st["rules"].get("pairwise_vs_reference_optimism", {}).items():
         V["pair_opt"][r] = {"p": _p(t.get("p_value")), "p_holm": _p(t.get("p_holm")),

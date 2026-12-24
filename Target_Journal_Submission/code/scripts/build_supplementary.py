@@ -76,6 +76,10 @@ def main():
     ap.add_argument("--tables", default=os.path.join(root, "tables"))
     ap.add_argument("--out", default=os.path.join(root, "supplementary"))
     a = ap.parse_args()
+    # The supplement reads the same tables as the manuscript, so it needs the
+    # same assurance that they came from the full run this build reads.
+    from build_manuscript import check_provenance
+    check_provenance(a.tables, a.results, a.figures)
 
     V = collect(a.results)
     doc = Document()
