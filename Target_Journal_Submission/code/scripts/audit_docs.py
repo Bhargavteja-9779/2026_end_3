@@ -117,6 +117,33 @@ def main() -> int:
             elif n != int(m.group(1)):
                 bad.append("README says %s tests, pytest collects %d"
                            % (m.group(1), n))
+    # Section references in the documents that describe the current package.
+    # The review logs are historical records and keep the numbering that was
+    # correct when they were written; these three must match the manuscript
+    # as it stands. Reordering Sections 4.6 and 4.7 left one behind.
+    try:
+        import docx as _docx
+        sub = os.path.abspath(os.path.join(a.code_root, ".."))
+        ms = os.path.join(sub, "manuscript", "manuscript.docx")
+        if os.path.exists(ms):
+            have = set()
+            for par in _docx.Document(ms).paragraphs:
+                mm = re.match(r"^(\d+(?:\.\d+)?)\.\s+\S", par.text.strip())
+                if mm:
+                    have.add(mm.group(1))
+            for name in ("READINESS.md", "SUBMISSION_CHECKLIST.md",
+                         os.path.join("REVIEW", "rejection_risk.md")):
+                f = os.path.join(sub, name)
+                if not os.path.exists(f):
+                    continue
+                txt2 = open(f, encoding="utf-8").read()
+                for ref in sorted(set(re.findall(r"Section (\d+\.\d+)", txt2))):
+                    if ref not in have:
+                        bad.append("%s cites Section %s, which the manuscript "
+                                   "does not have" % (name, ref))
+    except Exception as exc:
+        print("[docs] section references not checked (%s)" % exc)
+
     for b in bad:
         print("[docs] " + b)
     if bad:

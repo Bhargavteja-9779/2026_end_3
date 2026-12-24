@@ -88,14 +88,14 @@ numbers come from `--mode full`.
 
 ## 6. Internal consistency
 
-`scripts/audit_consistency.py`: "51 cross-references resolve; 8 figures and 5 tables in
+`scripts/audit_consistency.py`: "54 cross-references resolve; 8 figures and 5 tables in
 the manuscript, 1 and 9 in the supplement; numbering sequential; every exhibit accounted
 for". Figure and table files are named for their display number; supplementary exhibits
 carry an `S`.
 
 ## 7. The adversarial review programme
 
-Eleven rounds, `review_01.md` to `review_11.md`. Each "Status: fixed" was made true in code
+Thirteen rounds, `review_01.md` to `review_13.md`. Each "Status: fixed" was made true in code
 before the file was written. The rounds that changed the research rather than the prose:
 
 - **#1** scale-free normalisation and a build-time guard on the title's ordering claim.
@@ -179,3 +179,58 @@ and are recorded as such rather than quoted from an aggregator.
 the results it ships.** What it cannot establish from here is unchanged too - the
 journal's bibliometric standing, the guide-for-authors details, and anything requiring the
 authors themselves.
+
+
+## Addendum after review round 13 (2026-12-24)
+
+A third further round was run, recorded in `review_13.md`. It differed from every round
+before it in method: instead of re-reading the prose and the numbers, it opened the
+rendered figures, the rendered tables and the built documents and looked at them.
+
+**Twenty-six defects, not one of them a wrong number.** The most serious:
+
+- **The smoke test was overwriting the shipped results.** `--out` redirected the results
+  directory but not the tables and figures, so a quick-mode run rewrote the project's
+  tables in place. The manuscript gave current practice as 0.2049 in Table 4 and 0.1830
+  in Section 4.4. Result directories are now stamped with the mode and the directory that
+  produced them, the builders refuse a stamp that is missing, quick, or from elsewhere,
+  and a redirected run has been verified to leave the project tables byte-identical.
+- **Figure 6 still plotted the artefact round 12 removed from Section 4.8**, and
+  **Figure 2** pooled mixed units so that ten of eleven benchmarks read as zero, with the
+  sign convention backwards in its axis label.
+- **Figure 1 showed four of the five spectral libraries**, its key list having been
+  hard-coded before the fifth was added.
+- **Section 4.9 reported the 82-unit secondary tier while citing Table 4 and Figure 7**,
+  which report the 38 primary units: a mean width of 8.3238 beside a figure whose axis
+  ends at 0.22.
+- **The manuscript printed matplotlib markup as text** - `Effect size $r_{rb}$` as a
+  column heading - because labels written for the figures were reused in the tables.
+- **Sections 4.6 and 4.7 were in the wrong order**, so the section asking whether the
+  separation ratio merely explains the null came before the section that uses it to
+  explain the null. Its opening sentence presupposed an explanation the reader had not
+  been given.
+- **The repository's own documentation had drifted**: 84 tests claimed against 110
+  collected, a stage table missing the `recheck` stage and naming two result files that
+  do not exist, and a cover letter describing a seven-section supplement that has ten.
+
+**What this says about the checks.** Every one of these passed `audit_claims.py`,
+`audit_consistency.py`, `verify_references.py` and the independent recomputation,
+because each is a presentation of numbers that are correct. The guards added since -
+provenance stamps, the mathtext refusal, `audit_docs.py` and `audit_journal_dossier.py` -
+close the specific classes found. They do not close the class. The only instrument that
+found these was opening the artefact a referee will open, and the scope of that reading
+is the eight figures, five tables, ten supplementary tables and three documents in the
+manifest.
+
+**The journal decision was re-tested, not merely re-asserted.** All eighteen candidates
+were re-measured on a fresh PubMed fetch a day after the first. Analytica Chimica Acta
+reproduced exactly: median 61 days, IQR 45-83, mean 66.9, 64.6 % within 72 days, n = 899
+of 900. Four other candidates had moved by a day or two as PubMed gained records, and the
+comparison table still carried their old values; it is now checked against the measured
+file by `audit_journal_dossier.py`. The two journals closest on scope, which PubMed does
+not index, are recorded in the evidence file rather than omitted from it.
+
+**Verdict unchanged, with the qualification above**: the package is internally consistent
+and its claims are supported by the results it ships. The class of defect that remains
+most likely is a correct number presented in a way that misleads, in an artefact nobody
+has yet read.

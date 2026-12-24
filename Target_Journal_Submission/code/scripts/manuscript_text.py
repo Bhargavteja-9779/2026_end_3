@@ -494,11 +494,12 @@ def build(doc, V, figdir, tabdir, cites):
     for t in results_power(V):
         P(t)
 
-    h(doc, "4.6. Does the condition predict the curse, or only explain it?", 2)
-    for t in results_diagnostic(V):
-        P(t)
-
-    h(doc, "4.7. Why not? The condition under which shrinkage would help", 2)
+    # These two were the other way round, so the section asking whether the
+    # condition merely explains the result came before the section that uses
+    # it to explain the result. Its opening sentence - "a condition that can
+    # only be checked after the fact explains a result" - presupposes the
+    # explanation the reader had not yet been given.
+    h(doc, "4.6. Why not? The condition under which shrinkage would help", 2)
     for t in results_e6(V):
         P(t)
     add_figure(doc, os.path.join(figdir, "fig5_simulation.png"), 5,
@@ -512,6 +513,10 @@ def build(doc, V, figdir, tabdir, cites):
     add_table(doc, rows, hdr,
               "Simulation results pooled over the design grid (means over all "
               "replications and configurations).", 5, font=9)
+
+    h(doc, "4.7. Does the condition predict the curse, or only explain it?", 2)
+    for t in results_diagnostic(V):
+        P(t)
 
     h(doc, "4.8. How many validation groups are enough?", 2)
     for t in results_groups(V):
@@ -880,7 +885,7 @@ def theory_model_3(V):
         "screened in practice mix two-component PLS models with deep random "
         "forests on raw intensities, whose expected losses differ by far more "
         "than cross-validation noise, so \u03c1 is expected to be large. "
-        "Section 4.7 measures it.",
+        "Section 4.6 measures it.",
     ]
 
 
@@ -1227,10 +1232,10 @@ def stats_text(V):
 
         "Five analyses in this paper were added after a pilot run had "
         "refuted the hypothesis the study was designed around, and are "
-        "post-hoc: the separation ratio and instability ranks of Section 4.7, "
+        "post-hoc: the separation ratio and instability ranks of Section 4.6, "
         "the group-count analysis of Section 4.8, the split-half oracle of "
         "Section 4.10, the minimum-detectable-effect analysis of Section 4.5 "
-        "and the test of the separation ratio as a predictor in Section 4.6. "
+        "and the test of the separation ratio as a predictor in Section 4.7. "
         "All five re-use the loss matrices the pre-specified "
         "protocol had already produced and refit nothing, so they add no "
         "freedom to the model fitting, but they are analyses chosen with "

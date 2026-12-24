@@ -311,7 +311,7 @@ def main():
                               "argmin agreement", "Groups"],
                   "The separation ratio of Eq. (5) measured on the real "
                   "candidate grids, in the three versions defined in Section "
-                  "4.7, together with the fraction of leave-one-group-out "
+                  "4.6, together with the fraction of leave-one-group-out "
                   "resamples of the selection in which the cross-validated "
                   "minimum returns the same candidate.", None, font=8,
                   label="Table S7")
@@ -377,7 +377,7 @@ def main():
                 for _, r in dg.iterrows()]
         add_table(doc, rows, ["Comparison", "n", "Spearman rho",
                               "95 % CI (bootstrap)", "p"],
-                  "Rank correlations behind Section 4.6. Intervals are "
+                  "Rank correlations behind Section 4.7. Intervals are "
                   "percentile bootstrap intervals over the units or "
                   "configurations being correlated.", None, font=8,
                   label="Table S9")

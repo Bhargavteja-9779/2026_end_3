@@ -56,14 +56,33 @@ verification that the journal's website refuses to automated clients.
   result that is a statement about these grids and group counts, not about the mechanism
   in general; a relative scale that is unstable where a problem is nearly solved; one
   rule whose comparison the data cannot bound at all.
-- **Eleven adversarial rounds were run and each changed the research**, not only the
+- **Thirteen adversarial rounds were run and each changed the research**, not only the
   prose: a sign error in the central comparison, an unmeasured quantity the argument
   rested on, raw-unit aggregation across incommensurable problems, a structural bound on
   the effective candidate count, clustered inference, the length and placement decisions
-  of the associate-editor round, and — in the last round — a contamination of every
-  post-hoc table by the robustness and seed runs stored beside the main one, which
-  inflated the unit counts behind the coverage, instability, headroom and separation
-  figures until it was found, fixed and pinned by a test.
+  of the associate-editor round, and a contamination of every post-hoc table by the
+  robustness and seed runs stored beside the main one, which inflated the unit counts
+  behind the coverage, instability, headroom and separation figures until it was found,
+  fixed and pinned by a test.
+
+- **Round 13 read the artefacts instead of the numbers, and that is the finding to weigh
+  before trusting the rest.** Twenty-six defects, not one of them a wrong number. A
+  smoke-test run in a redirected output directory had been silently overwriting the
+  shipped tables and figures, so the manuscript quoted one figure for current practice in
+  a table and another in the text. Figure 6 still plotted an artefact the text had been
+  rewritten to remove. Figure 2 pooled mixed units so that ten of eleven benchmarks read
+  as zero, and its axis label had the sign convention backwards. Figure 1 showed four of
+  the five libraries. Section 4.9 quoted one tier of the analysis while citing two
+  exhibits that report another. The manuscript printed raw plotting markup as table text.
+  Two sections of the results were in the wrong order, so the section asking whether a
+  condition merely explains the result came before the section that uses it to explain
+  the result. Every one of these passed the number-level audits, the cross-reference
+  audit and the independent recomputation, because each is a presentation of correct
+  numbers. The repository now stamps its result directories with the mode that produced
+  them and refuses to build from a smoke-test run, refuses mathtext in a document, and
+  checks its own README and journal dossier against the code and the evidence; but the
+  honest summary is that reading the rendered artefact is the only instrument that found
+  this class, and only the artefacts listed in the manifest have been read.
 
 ### What is NOT ready, and cannot be made ready here
 

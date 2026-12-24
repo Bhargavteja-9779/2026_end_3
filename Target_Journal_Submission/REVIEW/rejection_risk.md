@@ -32,7 +32,7 @@ the sharpest available test of the hypothesis rather than as a proposal, and its
 (Table S2) exists to show the null result is not an implementation defect.
 
 **What was added after this report was first written.** The separation ratio is no longer
-only an explanation. Section 4.6 tests it as a *predictor* of the selection term and it
+only an explanation. Section 4.7 tests it as a *predictor* of the selection term and it
 works: Spearman −0.47 ([−0.73, −0.14], p = 0.0040) across the 36 real deployment groups
 that have a relative scale, and −0.77 ([−0.92, −0.51], p = 5.2e-05) across the 21
 simulation configurations, where the ratio is set by design rather than estimated. The
