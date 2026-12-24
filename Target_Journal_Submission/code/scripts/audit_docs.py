@@ -89,6 +89,24 @@ def main() -> int:
         if set(listed) != set(keys):
             bad.append("run_all.py docstring stages %s != STAGES %s"
                        % (sorted(set(listed) ^ set(keys)), sorted(keys)))
+        # The table's third column names each stage's output. Two were
+        # wrong - seed_sensitivity.csv for seed_replicates.csv, cost.json for
+        # computational_cost.json - and a reader checking a stage ran would
+        # have looked for a file that never existed.
+        results = os.path.join(a.code_root, "..", "results")
+        if os.path.isdir(results):
+            for line in open(readme, encoding="utf-8"):
+                if not line.startswith("| `") or "---" in line:
+                    continue
+                cells = line.strip().strip("|").split("|")
+                if len(cells) < 3 or cells[0].strip().strip("`") not in keys:
+                    continue
+                for name in re.findall(r"`([A-Za-z0-9_]+\.(?:csv|json))`",
+                                       cells[2]):
+                    if not os.path.exists(os.path.join(results, name)):
+                        bad.append("README says the %s stage writes %s, which "
+                                   "the results directory does not hold"
+                                   % (cells[0].strip().strip("`"), name))
         m = re.search(r"^(\d+) tests covering", txt, re.M)
         if not m:
             bad.append("README does not state a test count")

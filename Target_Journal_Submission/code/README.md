@@ -54,7 +54,7 @@ so they match only for a reader who runs that step.
 ## 3. Run
 
 ```
-python run_all.py --mode quick                       # ~5 minutes, end-to-end smoke test
+python run_all.py --mode quick                       # ~9 minutes on 4 cores, end-to-end smoke test
 python run_all.py --mode full --n-jobs 4 --secondary  # the reported study
 ```
 
@@ -70,9 +70,9 @@ Stages can be run selectively with `--stages`, in this order:
 | `data` | loads each library, writes the inventory and the pre-training leakage audit | `dataset_inventory.json`, `problem_meta.json` |
 | `main` | the ground-truth protocol: for every held-out group, the loss of **every** candidate | `raw_results.csv`, `decomposition.csv`, `experiment_logs/` |
 | `sim` | the controlled simulation sweep | `simulation.csv` |
-| `seeds` | seed sensitivity on two problems | `seed_sensitivity.csv` |
+| `seeds` | seed sensitivity on two problems | `seed_replicates.csv` |
 | `robust` | the robustness variants (block nesting, alternative groupings, grid size, spatial-block count, full spectral resolution) | `robustness.csv` |
-| `cost` | timing of the matrix and of each rule | `cost.json` |
+| `cost` | timing of the matrix and of each rule | `computational_cost.json` |
 | `posthoc` | analyses that re-use the stored matrices and refit nothing | `alpha_sweep.csv`, `group_count_sweep.csv`, `instability_rank.csv`, `headroom.csv`, `separation.csv`, `analytical_context.csv` |
 | `stats` | all inference | `statistics.json` |
 | `recheck` | recomputes the headline numbers from the stored matrices with independent code and fails if they disagree | console only |

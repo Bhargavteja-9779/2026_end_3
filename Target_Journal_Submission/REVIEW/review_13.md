@@ -478,3 +478,28 @@ which the comparison table still carried at their old values.
 against the measured file — counts, median, both quartiles and both percentages — so the
 dossier cannot drift from its evidence either. The four stale rows are regenerated and the
 prose quoting them is corrected.
+
+## F43 — The README named two files that do not exist, and a runtime that was half the truth
+
+A full quick-mode run, in a redirected output directory, completed every stage with no
+error and left the shipped tables and figures **byte-identical**, which is the F19
+provenance fix holding under its own test. It also exposed three more documentation
+defects:
+
+- The stage table said the `seeds` stage writes `seed_sensitivity.csv`; it writes
+  `seed_replicates.csv`.
+- It said `cost` writes `cost.json`; it writes `computational_cost.json`.
+- It advertised quick mode as "~5 minutes". It takes **8.8 minutes** on four cores,
+  of which the post-hoc stage alone is 376 seconds.
+
+A reader following the README to check that a stage had run would have looked for two
+files that never existed under those names, and would have thought the run had hung at
+roughly the point it was half done.
+
+**Fixed**, and `audit_docs.py` now also resolves every result file the stage table names
+against the results directory. Verified by pointing it at a deliberately wrong filename,
+which it rejects.
+
+The run's recheck behaved exactly as round 13 rewrote it to: the recomputation agreed
+with the shipped numbers, and the two substantive claims that do not hold at quick-mode
+grid sizes were reported and allowed rather than failing the run.
