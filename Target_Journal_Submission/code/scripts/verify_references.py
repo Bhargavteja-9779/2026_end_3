@@ -13,6 +13,7 @@ Usage:  python scripts/verify_references.py --out ../supplementary/references
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import re
 import time
@@ -138,6 +139,38 @@ def best_match(title: str, items: List[dict]) -> Optional[dict]:
     return best
 
 
+# Corrections to aggregator metadata, each checked against the publisher's
+# own record. Neither Crossref nor OpenAlex is authoritative about the issue
+# a paper finally appeared in: OpenAlex carries the online-first year, and
+# for JMLR it has merged the arXiv preprint with the published article,
+# keeping the preprint's DOI and year under the journal's name. Applying the
+# aggregator value unaltered put "Journal of Machine Learning Research 18
+# (2016) ... doi.org/10.48550/arxiv.1606.04316" in the reference list: a
+# reader clicking the link lands on a preprint, and JMLR volume 18 is 2017.
+#
+# Each entry records what was changed and where it was verified. Nothing here
+# invents metadata; it replaces an aggregator's value with the publisher's.
+METADATA_OVERRIDES = {
+    "benavoli2017": {
+        "_why": "OpenAlex merges the arXiv preprint with the JMLR article. "
+                "Verified at jmlr.org/papers/v18/: volume 18, (77):1-36, 2017.",
+        "issued": {"date-parts": [[2017]]},
+        "published-print": {"date-parts": [[2017]]},
+        "DOI": "",
+        "volume": "18",
+        "issue": "77",
+        "page": "1-36",
+    },
+    "lei2020": {
+        "_why": "OpenAlex gives the online-first year. Crossref's "
+                "published-print for this DOI is 2020, which is the year of "
+                "JASA volume 115.",
+        "issued": {"date-parts": [[2020]]},
+        "published-print": {"date-parts": [[2020]]},
+    },
+}
+
+
 def year_of(it: dict) -> Optional[int]:
     for f in ("published-print", "published-online", "issued", "created"):
         p = it.get(f, {}).get("date-parts", [[None]])[0][0]
@@ -172,7 +205,14 @@ def to_bibtex(key: str, it: dict) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="references")
+    # Default to the file the manuscript builder actually reads. It used to
+    # default to "references" in the working directory, while the builder
+    # reads supplementary/references.bib, so running the documented command
+    # without the flag wrote a bibliography nothing consumed: two corrected
+    # entries were verified, written, and never reached the manuscript.
+    _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    ap.add_argument("--out", default=os.path.join(_root, "..", "supplementary",
+                                                  "references"))
     a = ap.parse_args()
 
     bib, audit = [], []
@@ -191,6 +231,12 @@ def main() -> int:
             print(f"  [!!] {key}: UNVERIFIED (no result)")
             continue
         got_title = (m.get("title") or [""])[0]
+        ov = METADATA_OVERRIDES.get(key)
+        if ov:
+            for k, v in ov.items():
+                if not k.startswith("_"):
+                    m[k] = v
+            source_index += " + publisher record"
         gy = year_of(m)
         rec = {
             "key": key, "cited_title": title, "crossref_title": got_title,

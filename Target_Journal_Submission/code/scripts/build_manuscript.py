@@ -328,6 +328,58 @@ def parse_bib(path):
     return out
 
 
+# Surname particles. Crossref puts these in the given-name field, and
+# initialising them produced "F.v.d. Berg" for Frans van den Berg.
+_PARTICLES = {"van", "von", "der", "den", "de", "del", "della", "di", "da",
+              "dos", "das", "du", "la", "le", "ten", "ter", "al", "bin",
+              "ibn", "af", "zu"}
+
+# Compound surnames whose second element Crossref files under the given name.
+# No rule can separate these from a middle name - "Raphael A. Viscarra" and
+# "Søren Balling" have the same shape - so the few that occur in this
+# bibliography are listed explicitly. Each maps the family name Crossref
+# gives to the trailing given-name words that belong with it.
+_COMPOUND_SURNAMES = {"Rossel": ("Viscarra",)}
+
+
+def _initials(first: str) -> str:
+    """'Alexandre M. J.-C.' -> 'A.M.J.-C.'; keeps hyphenated initials.
+
+    Dots are stripped inside each whitespace-separated token rather than
+    across the whole string, because doing it first turned "J.-C." into two
+    tokens, "J" and "-C", and the second initialised to a bare ".".
+    """
+    bits = []
+    for token in first.split():
+        groups = []
+        for part in re.split(r"[-\u2010\u2011]", token):
+            letters = [q[0] for q in part.split(".") if q.strip()]
+            if letters:
+                groups.append("".join(f"{c}." for c in letters))
+        if groups:
+            bits.append("-".join(groups))
+    return "".join(bits)
+
+
+def _split_concatenated(name: str):
+    """Crossref's scikit-learn record stores 'PedregosaFabian' with no comma.
+
+    Splits at the boundary between a lowercase letter and an uppercase one,
+    which recovers family and given for that record and leaves ordinary
+    single-word names alone.
+    """
+    if " " in name or "." in name or "-" in name or len(name) < 4:
+        return None
+    # Unicode case tests, not an ASCII character class: the first attempt
+    # missed "DuchesnayEdouard" with an accented E.
+    for i in range(1, len(name) - 1):
+        if name[i].isupper() and name[i - 1].islower():
+            fam, giv = name[:i], name[i:]
+            if len(fam) >= 3 and len(giv) >= 2 and fam[0].isupper():
+                return fam, giv
+    return None
+
+
 def _format_authors(raw):
     """'Last, First and Last, First' -> 'F. Last, F. Last'."""
     names = [a.strip() for a in re.split(r"\s+and\s+", raw) if a.strip()]
@@ -336,10 +388,24 @@ def _format_authors(raw):
         if "," in n:
             last, first = n.split(",", 1)
         else:
-            parts = n.split()
-            last, first = parts[-1], " ".join(parts[:-1])
-        initials = "".join(f"{w[0]}." for w in first.replace(".", " ").split() if w)
-        out.append(f"{initials} {last.strip()}".strip())
+            cat = _split_concatenated(n.strip())
+            if cat:
+                last, first = cat
+            else:
+                parts = n.split()
+                last, first = parts[-1], " ".join(parts[:-1])
+        last, first = last.strip(), first.strip()
+        words = first.split()
+        # A compound surname filed under the given name.
+        tail = _COMPOUND_SURNAMES.get(last)
+        while tail and words and words[-1] in tail:
+            last = words.pop() + " " + last
+        # Trailing particles belong with the surname, not initialised.
+        while words and words[-1].lower() in _PARTICLES:
+            last = words.pop() + " " + last
+        initials = _initials(" ".join(words))
+        last = last.replace("\u2010", "-").replace("\u2011", "-")
+        out.append(f"{initials} {last}".strip())
     if len(out) > 8:
         return ", ".join(out[:8]) + ", et al."
     return ", ".join(out)

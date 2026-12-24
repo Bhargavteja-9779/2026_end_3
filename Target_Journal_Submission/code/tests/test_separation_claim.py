@@ -145,3 +145,50 @@ def test_demath_renders_the_markup_the_figures_use():
     assert demath("$R^2$") == "R\u00b2"
     assert demath("plain 10$") == "plain 10$"
     assert demath("$\\rho$") == "\u03c1"
+
+
+def test_author_names_render_correctly():
+    """Crossref metadata needs repair before it can be printed.
+
+    Its scikit-learn record concatenates given and family names, it files
+    surname particles under the given name, and hyphenated given names lose
+    their hyphen if dots are stripped before the hyphen is split.
+    """
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+    from build_manuscript import _format_authors
+    cases = [
+        ("Rinnan, \u00c5smund and Berg, Frans van den and Engelsen, S\u00f8ren Balling",
+         "\u00c5. Rinnan, F. van den Berg, S.B. Engelsen"),
+        ("PedregosaFabian and Duchesnay\u00c9douard",
+         "F. Pedregosa, \u00c9. Duchesnay"),
+        ("Wadoux, Alexandre M. J.\u2010C.", "A.M.J.-C. Wadoux"),
+        ("Rossel, Raphael A. Viscarra", "R.A. Viscarra Rossel"),
+        ("Golay, Marcel J. E.", "M.J.E. Golay"),
+        ("Dem\u0161ar, Janez", "J. Dem\u0161ar"),
+    ]
+    for raw, want in cases:
+        assert _format_authors(raw) == want, (raw, _format_authors(raw))
+
+
+def test_no_malformed_author_names_in_the_reference_list():
+    import re
+    import docx
+    root = os.path.join(os.path.dirname(__file__), "..", "..")
+    f = os.path.join(root, "manuscript", "manuscript.docx")
+    if not os.path.exists(f):
+        return
+    d = docx.Document(f)
+    refs = [p.text for p in d.paragraphs if re.match(r"^\[\d+\]\s", p.text)]
+    assert refs, "no reference list found"
+    for t in refs:
+        head = t.split(",")[0:12]
+        joined = ", ".join(head)
+        # A lowercase letter followed by an uppercase one inside one word is
+        # Crossref's concatenated-name defect ("PedregosaFabian"). Scottish
+        # and Irish patronymics have the same shape and are legitimate, so
+        # they are exempt: this flagged MacDougall on its first run.
+        for word in re.findall(r"\b[A-Z][a-z]{2,}[A-Z][a-z]\w*", joined):
+            assert word.startswith(("Mac", "Mc", "Fitz", "O'", "De", "Di",
+                                    "La", "Le", "Van", "Von")), t[:90]
+        # An initial that lost its letter.
+        assert "-." not in joined and " ." not in joined, t[:90]
