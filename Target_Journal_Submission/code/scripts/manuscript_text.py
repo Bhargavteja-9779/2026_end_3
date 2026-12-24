@@ -520,9 +520,21 @@ def build(doc, V, figdir, tabdir, cites):
                "Effect of the number of validation groups on the real "
                "benchmarks, obtained by re-running selection on random subsets "
                "of the inner groups while the fitted models, and therefore the "
-               "measured held-out losses, are held fixed. (a) Deployment loss. "
-               "(b) Optimism of the reported figure. (c) Instability rank of "
-               "the selected candidate.")
+               "measured held-out losses, are held fixed. Each prediction "
+               "problem is expressed as a percentage of its own "
+               "cross-validated minimum's deployment loss at G = 3, the only "
+               "group count every problem supports, and the line is the "
+               "median over the problems present at each G; the count of "
+               "those problems is printed along the top of panel (b), "
+               "because it falls from eleven to four as G grows and a line "
+               "averaged over a changing population would otherwise be read "
+               "as a trend. (a) Deployment loss. (b) Optimism of the "
+               "reported figure. (c) Instability rank of the selected "
+               "candidate, which is already unitless and is not rescaled. "
+               "Section 4.8 reports the same comparison against each "
+               "problem's largest supported G rather than its smallest, so "
+               "the two sets of percentages share a direction but not a "
+               "reference point.")
 
     h(doc, "4.9. Are the next-group intervals honest?", 2)
     for t in results_e5(V):
@@ -540,8 +552,16 @@ def build(doc, V, figdir, tabdir, cites):
                "group of current practice, of the best candidate chosen on one "
                "half of that group and scored on the other, and of the best "
                "candidate chosen and scored on the whole group. (b) The "
-               "resulting split of the apparent gap into what is attainable and "
-               "what is the oracle's own selection luck.")
+               "resulting split of the apparent gap into what is attainable "
+               "and what is the oracle's own selection luck, one point per "
+               "deployment group with the mean marked. Both panels pool "
+               "every prediction problem in raw loss units, which are mixed "
+               "across problems and dominated by the clay content modelled "
+               "in g/kg, so the panels compare the three quantities with one "
+               "another and are not absolute magnitudes; Section 4.10 gives "
+               "the same split as a percentage of what current practice "
+               "achieves on each deployment group, which is the "
+               "scale-free form.")
 
     h(doc, "4.11. Ablation of the empirical-Bayes rule", 2)
     for t in results_e7(V):

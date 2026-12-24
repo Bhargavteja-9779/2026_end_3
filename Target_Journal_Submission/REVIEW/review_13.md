@@ -295,3 +295,61 @@ because a figure is a result file: its numbers are real and traceable whatever t
 plotted on, whatever colour they are drawn in, and whichever tier they come from. F30 is
 the same defect as F19 in a different place — the text and the exhibit it cites were
 computed over different units — and it is the one a referee would have found first.
+
+## F32 — Figure 6 still showed the artefact that Section 4.8 was rewritten to remove (serious)
+
+Round 12 found that Section 4.8 attributed a sixtyfold fall in loss to the number of
+validation groups when it was a change of *which problems were averaged*: all eleven
+prediction problems are present at G = 3, only four reach G = 8 and only the gas-sensor
+array reaches G = 9, and their losses differ by three orders of magnitude. The text was
+rewritten to a within-problem summary. **Figure 6 was not**, and it sat beside the
+corrected text still showing the curve falling from about 17 loss units to 0.2, which is
+the more memorable of the two.
+
+**Fixed.** Each problem is now expressed as a percentage of its own cross-validated
+minimum's deployment loss at G = 3, the only count every problem supports, and the line is
+the median over the problems present at each G, drawn only where at least three
+contribute. The number of problems behind each point is printed along the top of panel
+(b), so the thinning population is visible rather than hidden. The figure now says what
+the text says: loss flat within a few per cent of its starting value, optimism falling
+from about 16 % to about 5 %, instability rank below the neutral line. Its caption states
+the reference point and warns that Section 4.8 normalises at each problem's largest G
+instead, so the two sets of percentages share a direction but not a denominator.
+
+The figure had also been drawn in matplotlib's default colour cycle rather than the
+project palette, the only figure in the paper that was.
+
+## F33 — A legend with five entries over two visible curves
+
+In Figure 5 the curves for the cross-validated minimum, the Tibshirani-Tibshirani
+correction, BBC-CV (group) and nested leave-one-group-out CV coincide exactly, because
+those rules select the same pipeline. Drawn one after another, the last one painted hid
+the other three, so the figure showed two lines under a five-entry legend and looked like
+a plotting failure rather than the finding it is.
+
+**Fixed.** Curves that coincide to floating-point equality are now drawn once, under a
+label naming every rule on them and marked "identical selection". The legend moved below
+the panels, because that combined label is too long to sit inside a three-panel figure.
+
+## F34 — Titles overran their panels in three figures, and a y-label landed on a neighbour
+
+Figures 2, 4 and 7 did not lay themselves out, so a long panel title ran past its own axes
+into the next panel's title and, in Figure 4, panel (b)'s y-axis label was drawn across
+panel (a). **Fixed** at the point every figure passes through, by laying out in `_save`,
+with shorter titles where the title was the problem.
+
+## F35 — Two figures were missing the caption a reader needs
+
+Figure 8 pools every prediction problem in raw loss units, which the text is careful to
+flag wherever it does the same, and its caption did not. Figure S1's caption was one
+sentence and explained neither panel nor the dashed line at the nominal level. Both now
+say what is plotted and on what scale.
+
+## Figures read and found sound
+
+Figure 1, Figure 3(a) and Figure S1's content were checked against the results and needed
+no change. Figure 3(a)'s eleven bars were verified against `decomposition_derived.csv`
+label by label: the fourth bar is the gas-sensor array at 65.3 % total, 39.1 % shift and
+25.0 % interaction, and the eleventh is multi-instrument SERS at 70.2 % total with a
++127.6 % shift and a −58.7 % interaction, which is the near-zero-denominator behaviour the
+text describes.

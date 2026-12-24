@@ -6,6 +6,7 @@ from ``results/*.csv`` / ``results/statistics.json``.
 from __future__ import annotations
 
 import json
+import textwrap
 import datetime as _dt
 import os
 from typing import Dict, List, Optional
@@ -99,6 +100,14 @@ def _hatch(i: int) -> str:
 
 
 def _save(fig, figdir: str, name: str):
+    # Lay out before saving. Several figures did not, so a long panel title
+    # ran past its own axes and overlapped the next panel's title, and a
+    # y-axis label landed on top of the neighbouring plot. Figures that have
+    # already called tight_layout are unaffected: it is idempotent.
+    try:
+        fig.tight_layout()
+    except Exception as exc:                      # pragma: no cover
+        print(f"  [fig] {name}: tight_layout skipped ({exc})")
     for ext in ("pdf", "png"):
         fig.savefig(os.path.join(figdir, f"{name}.{ext}"))
     plt.close(fig)
@@ -344,7 +353,7 @@ def fig_true_loss(df: pd.DataFrame, figdir: str):
     ax.set_xticks(range(len(rules)))
     ax.set_xticklabels([_lab(r) for r in rules], rotation=35, ha="right", fontsize=6)
     ax.set_ylabel("deployment loss / unit mean")
-    ax.set_title("(a) True loss of the selected pipeline on the new group", loc="left")
+    ax.set_title("(a) True loss on the new group", loc="left", fontsize=8)
 
     ax = axes[1]
     base = "cv_argmin"
@@ -362,7 +371,7 @@ def fig_true_loss(df: pd.DataFrame, figdir: str):
         ax.set_xticks(range(len(rules)))
         ax.set_xticklabels([_lab(r) for r in rules], rotation=35, ha="right", fontsize=6)
         ax.set_ylabel("% change in deployment loss\nvs CV argmin")
-        ax.set_title("(b) Paired change relative to current practice", loc="left")
+        ax.set_title("(b) Paired change vs current practice", loc="left", fontsize=8)
     _save(fig, figdir, "fig4_true_loss")
 
 
@@ -402,27 +411,67 @@ def fig_coverage(st: Dict, figdir: str):
     _save(fig, figdir, "fig7_coverage")
 
 
+def _merge_identical(series):
+    """Collapse curves that coincide exactly, and label them as one.
+
+    Rules that correct the reported number without re-ranking candidates
+    select the same pipeline as the cross-validated minimum, so their curves
+    lie exactly on top of one another. Drawn separately, the last one painted
+    hides the rest and the figure shows two lines above a five-entry legend,
+    which reads as a broken plot rather than as the finding it is. Identical
+    curves are therefore drawn once, under a label naming all of them.
+
+    ``series`` is a list of (label, x, y). Returns a list of
+    (label, x, y, n_merged) in first-seen order.
+    """
+    out = []
+    for lab, x, y in series:
+        key = None
+        for j, (_, xo, yo, _) in enumerate(out):
+            if (len(xo) == len(x) and np.allclose(xo, x, equal_nan=True)
+                    and np.allclose(yo, y, equal_nan=True)):
+                key = j
+                break
+        if key is None:
+            out.append([lab, x, y, 1])
+        else:
+            out[key][0] += f", {lab}"
+            out[key][3] += 1
+    return [tuple(o) for o in out]
+
+
 def fig_simulation(sim: pd.DataFrame, figdir: str):
     base = sim[(sim["K"] == 240) & (sim["rho"] == 0.6) & (sim["het"] == 0.7)
                & (sim["tau"] == 0.30)]
     rules = [r for r in ["cv_argmin", "tt_correct", "bbc_group", "nested_logo",
                          "geb_select"] if r in set(base["rule"])]
-    fig, axes = plt.subplots(1, 3, figsize=(7.1, 2.4))
+    fig, axes = plt.subplots(1, 3, figsize=(7.1, 2.6))
+
+    def _draw(ax, frame, xcol, ycol, with_labels):
+        series = []
+        for r in rules:
+            g = frame[frame["rule"] == r].groupby(xcol)[ycol].mean()
+            series.append((_lab(r).replace("\n", " "),
+                           g.index.to_numpy(dtype=float),
+                           g.to_numpy(dtype=float)))
+        for i, (lab, x, y, n) in enumerate(_merge_identical(series)):
+            if n > 1:
+                # The combined label names every rule on the curve and is too
+                # long for one line in a three-panel figure.
+                lab = textwrap.fill(lab + " (identical selection)", 58)
+            ax.plot(x, y, "o-", ms=3, color=_c(i), ls=_ls(i),
+                    label=lab if with_labels else None)
+
     ax = axes[0]
-    for i, r in enumerate(rules):
-        g = base[base["rule"] == r].groupby("G")["sigma_rank_selected"].mean()
-        ax.plot(g.index, g.to_numpy(), "o-", ms=3, color=CB[i % len(CB)],
-                label=_lab(r).replace("\n", " "))
+    _draw(ax, base, "G", "sigma_rank_selected", True)
     ax.axhline(0.5, color="0.3", lw=.8, ls="--")
     ax.set_xlabel("number of groups $G$")
     ax.set_ylabel("instability rank of selected\ncandidate (0.5 = neutral)")
     ax.set_title("(a) Who gets selected", loc="left", fontsize=7.5)
-    ax.legend(fontsize=5, frameon=False)
+    handles, labels = ax.get_legend_handles_labels()
 
     ax = axes[1]
-    for i, r in enumerate(rules):
-        g = base[base["rule"] == r].groupby("G")["regret_vs_best"].mean()
-        ax.plot(g.index, g.to_numpy(), "o-", ms=3, color=CB[i % len(CB)])
+    _draw(ax, base, "G", "regret_vs_best", False)
     ax.set_xlabel("number of groups $G$")
     ax.set_ylabel("regret vs best candidate")
     ax.set_title("(b) Cost of selection", loc="left", fontsize=7.5)
@@ -430,12 +479,15 @@ def fig_simulation(sim: pd.DataFrame, figdir: str):
     ax = axes[2]
     sub = sim[(sim["G"] == 6) & (sim["K"] == 240) & (sim["rho"] == 0.6)
               & (sim["tau"] == 0.30)]
-    for i, r in enumerate(rules):
-        g = sub[sub["rule"] == r].groupby("het")["regret_vs_best"].mean()
-        ax.plot(g.index, g.to_numpy(), "o-", ms=3, color=CB[i % len(CB)])
+    _draw(ax, sub, "het", "regret_vs_best", False)
     ax.set_xlabel("instability heterogeneity (log-range of $\\sigma_k$)")
     ax.set_ylabel("regret vs best candidate")
     ax.set_title("(c) Mechanism check", loc="left", fontsize=7.5)
+    # Below the panels: in-axes, the combined label of the coincident curves
+    # forced the whole figure wider than the page.
+    fig.tight_layout(rect=(0, 0.17, 1, 1))
+    fig.legend(handles, labels, fontsize=5, frameon=False, ncol=2,
+               loc="lower center", bbox_to_anchor=(0.5, 0.0))
     _save(fig, figdir, "fig5_simulation")
 
 
@@ -668,29 +720,67 @@ def tables(st: Dict, inv: Dict, df: pd.DataFrame, dec: pd.DataFrame,
 
 
 def fig_group_count(gs: pd.DataFrame, figdir: str):
-    """Effect of the number of validation groups, measured on the real data."""
+    """Effect of the number of validation groups, within each problem.
+
+    This figure used to average whatever problems existed at each G. Only the
+    gas-sensor array reaches G = 9 and only four problems reach G = 8, while
+    all eleven are present at G = 3, so the curve fell from about 17 loss
+    units to 0.2 and looked like an effect of G. It was a change of which
+    problems were averaged, in units that differ between them by three orders
+    of magnitude - the same defect that Section 4.8 of the manuscript was
+    rewritten to remove, left standing in the figure beside it.
+
+    Each problem is now expressed as a percentage of its own cross-validated
+    minimum's loss at G = 3, which every problem has, so the curves measure
+    change within a problem. The line is the median over the problems present
+    at each G, drawn only where at least three contribute, and the count is
+    printed along the top so that the thinning population stays visible.
+    """
     rules = [r for r in ["cv_argmin", "one_se", "median_group", "geb_select"]
              if r in set(gs["rule"])]
-    fig, axes = plt.subplots(1, 3, figsize=(7.1, 2.6))
-    panels = [("true_new_group_loss", "deployment loss"),
-              ("optimism", "optimism of the report"),
-              ("sigma_rank_selected", "instability rank of choice")]
-    for ax, (col, lab) in zip(axes, panels):
-        for r in rules:
+    fig, axes = plt.subplots(1, 3, figsize=(7.1, 2.8))
+    panels = [("true_new_group_loss", "deployment loss,\n% of own value at $G$=3", True),
+              ("optimism", "optimism of the report,\n% of own loss at $G$=3", True),
+              ("sigma_rank_selected", "instability rank of choice", False)]
+
+    # Per problem, the cross-validated minimum's deployment loss at G = 3.
+    ref = (gs[(gs["rule"] == "cv_argmin") & (gs["G_sub"] == 3)]
+           .groupby("dataset")["true_new_group_loss"].mean())
+    counts = gs[gs["rule"] == rules[0]].groupby("G_sub")["dataset"].nunique()
+    keep = counts[counts >= 3].index
+
+    for ax, (col, lab, relative) in zip(axes, panels):
+        for i, r in enumerate(rules):
             sub = gs[gs["rule"] == r]
-            # average within problem first, so problems weigh equally
-            m = (sub.groupby(["dataset", "G_sub"])[col].mean()
-                    .groupby("G_sub").mean())
-            ax.plot(m.index, m.to_numpy(), marker="o", ms=3, lw=1.1,
+            per = sub.groupby(["dataset", "G_sub"])[col].mean().reset_index()
+            if relative:
+                den = per["dataset"].map(ref)
+                per = per[den.notna() & (den != 0)]
+                per["v"] = 100.0 * per[col] / per["dataset"].map(ref)
+            else:
+                per["v"] = per[col]
+            m = per[per["G_sub"].isin(keep)].groupby("G_sub")["v"].median()
+            ax.plot(m.index, m.to_numpy(), marker=_marker(i), ms=3, lw=1.1,
+                    color=_c(i), ls=_ls(i),
                     label=_lab(r).replace("\n", " "))
         ax.set_xlabel("validation groups $G$")
         ax.set_ylabel(lab)
         ax.grid(alpha=0.25, lw=0.5)
-    axes[1].axhline(0, color="0.3", lw=0.8, ls="--")
     axes[2].axhline(0.5, color="0.3", lw=0.8, ls="--")
+    axes[0].axhline(100, color="0.3", lw=0.8, ls="--")
+    axes[1].axhline(0, color="0.3", lw=0.8, ls="--")
     axes[0].legend(fontsize=6, frameon=False)
     for ax, t in zip(axes, "abc"):
         ax.set_title(f"({t})", loc="left", fontsize=8)
+    # How many problems stand behind each point.
+    top = axes[1].get_ylim()[1]
+    for g_ in keep:
+        axes[1].annotate(f"{int(counts[g_])}", (g_, top), fontsize=5,
+                         ha="center", va="bottom", color="0.4",
+                         annotation_clip=False)
+    axes[1].annotate("problems", (float(min(keep)) - 0.5, top), fontsize=5,
+                     ha="right", va="bottom", color="0.4",
+                     annotation_clip=False)
     fig.tight_layout()
     _save(fig, figdir, "fig6_group_count")
 

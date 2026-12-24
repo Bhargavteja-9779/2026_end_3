@@ -152,7 +152,13 @@ def main():
     fig = os.path.join(a.figures, "figS1_ablation.png")
     if os.path.exists(fig):
         add_figure(doc, fig, None,
-                   "Ablation of the empirical-Bayes rule.", label="Figure S1")
+                   "Ablation of the empirical-Bayes rule. (a) Paired "
+                   "percentage change in deployment loss when each component "
+                   "is removed, one point per deployment group, with the "
+                   "median marked; the cross-validated minimum is shown on "
+                   "the same axis for reference. (b) Interval coverage of "
+                   "each variant, with the dashed line at the nominal 90 % "
+                   "level.", label="Figure S1")
 
     # ---------------------------------------------------------------- S3
     h(doc, "S3. Interval coverage at four nominal levels", 2)
