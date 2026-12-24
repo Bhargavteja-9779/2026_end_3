@@ -439,3 +439,42 @@ every one of these. The lesson for the remaining work is that the checks cover t
 arithmetic completely and the presentation not at all, and the only instrument for the
 second is reading the artefact a referee will read: the rendered figure, the rendered
 table, the built document.
+
+## F41 — The repository's own documentation had drifted from the code
+
+Three statements describing the code were stale, and nothing compared them with it:
+
+- `README.md` claimed **84 tests**; the suite has **110**.
+- The README's stage table listed nine of the ten stages, omitting `recheck` — the stage
+  that recomputes the headline numbers with independent code, and the one a sceptical
+  reader is most likely to want to run.
+- `run_all.py`'s own docstring listed seven of the ten, omitting `robust`, `cost` and
+  `posthoc`.
+
+**Fixed**, and `scripts/audit_docs.py` now compares all three with the code: the stage
+table and the docstring against the `STAGES` dictionary, and the stated test count against
+what pytest actually collects. The manuscript's numbers cannot drift from the results;
+this gives the repository's prose the same guarantee.
+
+## F42 — The journal dossier's evidence file recorded only the successes
+
+`journal_timing.py` returned nothing for a journal PubMed does not index, so that journal
+left no row in `journal_timing_2026.csv`. The file held sixteen rows while the dossier
+said seventeen journals were examined, and the *Journal of Chemometrics* — the closest
+competitor on scope, and the one a referee would most want to see considered — appeared
+nowhere in the evidence, though the prose discusses it.
+
+**Fixed.** An unindexed journal is now recorded with its status, *Chemometrics and
+Intelligent Laboratory Systems* was added as the second closest on scope, and the file was
+regenerated: eighteen rows, fifteen timed, one indexed without usable dates, two not
+indexed.
+
+The re-measurement also tested the decision. **Analytica Chimica Acta reproduced exactly**
+on a fresh fetch a day later: median 61 days, IQR 45-83, mean 66.9, 64.6 % within 72 days,
+n = 899 of 900. Four other candidates moved by a day or two as PubMed gained records,
+which the comparison table still carried at their old values.
+
+**Fixed**, and `scripts/audit_journal_dossier.py` now checks every row of that table
+against the measured file — counts, median, both quartiles and both percentages — so the
+dossier cannot drift from its evidence either. The four stale rows are regenerated and the
+prose quoting them is corrected.

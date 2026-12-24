@@ -9,6 +9,9 @@ Stages (select with --stages, default all):
     main        ground-truth protocol on the real benchmarks (E1,E2,E3,E4,E5)
     sim         controlled simulation study (E6)
     seeds       seed-replication subset (E7)
+    robust      robustness variants (nesting, groupings, grid size, resolution)
+    cost        timing of the loss matrix and of each selection rule
+    posthoc     analyses that re-use the stored matrices and refit nothing
     stats       statistical analysis
     recheck     recompute the headline numbers from the stored matrices with
                 independent code, and fail if they disagree with the analysis

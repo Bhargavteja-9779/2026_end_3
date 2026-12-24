@@ -20,21 +20,21 @@ measured by this method.
 
 | Journal | Publisher | n dated | Median days | IQR | ≤72 d | ≤60 d | Scope fit |
 |---|---|---|---|---|---|---|---|
-| **Analytica Chimica Acta** | Elsevier | 899/900 | **61** | 45.0–83.0 | **64.6** % | 49.2 % | **Strong** |
-| Archives of Toxicology | Springer | 328/328 | 63.0 | 45.0–97.0 | 57.6 % | 45.1 % | Poor (no CV methodology) |
-| Analytical and Bioanalytical Chemistry | Springer | 671/675 | 68 | 51.0–97.0 | 56.6 % | 38.2 % | Strong but lower metric |
-| Chemical Science | RSC | 894/900 | 69.0 | 48.0–98.0 | 53.5 % | 40.9 % | Poor (needs chemical insight) |
-| Talanta | Elsevier | 899/900 | 71 | 51.0–101.0 | 50.6 % | 36.3 % | Good |
-| Journal of Chemical Information and Modeling | ACS | 565/900 | 83 | 62.0–111.0 | 36.3 % | 23.7 % | Moderate (cheminformatics) |
-| Computational and Structural Biotechnology Journal | Elsevier | 316/316 | 92.0 | 64.0–123.0 | 33.2 % | 21.5 % | Poor |
-| International Journal of Medical Informatics | Elsevier | 396/396 | 93.0 | 58.2–153.5 | 34.8 % | 25.5 % | Out of scope |
-| Journal of the American Medical Informatics Association | OUP | 251/253 | 121 | 83.0–166.0 | 17.9 % | 14.3 % | Out of scope |
-| Briefings in Bioinformatics | OUP | 602/606 | 127.0 | 92.0–175.0 | 12.0 % | 7.1 % | Poor |
-| Computers in Biology and Medicine | Elsevier | 449/499 | 130 | 81.0–203.0 | 18.9 % | 10.5 % | Poor |
-| Nucleic Acids Research | OUP | 889/900 | 140 | 59.0–228.5 | 30.7 % | 26.0 % | Out of scope |
-| Bioinformatics | OUP | 827/900 | 156 | 112.0–209.0 | 7.4 % | 6.2 % | Out of scope |
-| Food Chemistry | Elsevier | 900/900 | 188.0 | 143.0–242.0 | 1.0 % | 0.6 % | Moderate (applied, not methodological) |
-| Artificial Intelligence in Medicine | Elsevier | 158/158 | 247.0 | 158.5–370.2 | 0.0 % | 0.0 % | Out of scope |
+| **Analytica Chimica Acta** | Elsevier | 899/900 | **61** | 45–83 | **64.6** % | 49.2 % | **Strong** |
+| Archives of Toxicology | Springer | 328/328 | 63 | 45–97 | 57.6 % | 45.1 % | Poor (no CV methodology) |
+| Analytical and Bioanalytical Chemistry | Springer | 671/675 | 68 | 51–97 | 56.6 % | 38.2 % | Strong but lower metric |
+| Chemical Science | RSC | 894/900 | 69 | 48–98 | 53.5 % | 40.9 % | Poor (needs chemical insight) |
+| Talanta | Elsevier | 899/900 | 71 | 51–101 | 50.6 % | 36.3 % | Good |
+| Journal of Chemical Information and Modeling | ACS | 568/900 | 83 | 62–110.8 | 36.4 % | 23.9 % | Moderate (cheminformatics) |
+| Computational and Structural Biotechnology Journal | Elsevier | 316/316 | 92 | 64–123 | 33.2 % | 21.5 % | Poor |
+| International Journal of Medical Informatics | Elsevier | 396/396 | 93 | 58.2–153.5 | 34.8 % | 25.5 % | Out of scope |
+| Journal of the American Medical Informatics Association | OUP | 251/253 | 121 | 83–166 | 17.9 % | 14.3 % | Out of scope |
+| Briefings in Bioinformatics | OUP | 602/606 | 127 | 92–175 | 12.0 % | 7.1 % | Poor |
+| Computers in Biology and Medicine | Elsevier | 451/501 | 130 | 81–203 | 19.1 % | 10.4 % | Poor |
+| Nucleic Acids Research | OUP | 889/900 | 140 | 59–228.5 | 30.7 % | 26.0 % | Out of scope |
+| Bioinformatics | OUP | 827/900 | 156 | 112–209 | 7.4 % | 6.2 % | Out of scope |
+| Food Chemistry | Elsevier | 900/900 | 187.5 | 142–241 | 1.1 % | 0.7 % | Moderate (applied, not methodological) |
+| Artificial Intelligence in Medicine | Elsevier | 159/159 | 245 | 157–369 | 0.0 % | 0.0 % | Out of scope |
 
 Journals screened and rejected on timing alone in pass 1 (median receipt-to-acceptance
 well above 72 days and low ≤72 d fraction) included *GigaScience*, *NAR Genomics and

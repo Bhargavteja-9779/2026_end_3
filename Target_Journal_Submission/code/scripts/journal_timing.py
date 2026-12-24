@@ -34,6 +34,10 @@ CANDIDATES = [
     "J Am Med Inform Assoc", "Brief Bioinform", "Bioinformatics",
     "Nucleic Acids Res", "J Chemometrics", "Comput Biol Med",
     "Artif Intell Med", "Anal Bioanal Chem", "Analyst", "Food Chem",
+    # The two journals closest on scope. Neither is indexed in PubMed, so
+    # neither can be timed by this method; they are listed so that the output
+    # file records that they were checked rather than overlooked.
+    "Chemometr Intell Lab Syst",
 ]
 
 
@@ -58,7 +62,13 @@ def measure(journal: str, year: int = 2026, retmax: int = 900) -> Optional[dict]
     ids = [e.text for e in
            ET.fromstring(_get(BASE + f"esearch.fcgi?db=pubmed&retmax={retmax}&term={q}")).iter("Id")]
     if not ids:
-        return None
+        # Record the attempt. Returning None dropped the journal from the
+        # output file entirely, so a journal PubMed does not index - the
+        # Journal of Chemometrics, the closest competitor on scope - left no
+        # trace of having been checked, and the file held sixteen rows where
+        # the dossier said seventeen journals were examined.
+        return {"journal": journal, "year": year, "n_articles": 0,
+                "n_dated": 0, "status": "not indexed in PubMed for this year"}
     # efetch takes the identifiers in the URL, which NCBI truncates past a few
     # hundred: asking for 800 at once returns an error rather than a short
     # answer, so the identifiers are fetched in batches. Without this the

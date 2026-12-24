@@ -12,7 +12,7 @@
 | **SECOND VERIFICATION ATTEMPT (2026-12-23)** | Still not verified | A second, independent attempt was made to read the impact factor and JCR quartile from the ScienceDirect journal page, the SCImago record and a third-party aggregator. All three hosts returned HTTP 403 and served no content to an automated client. Clarivate JCR itself requires a subscription login. The figures above therefore remain **unverified from this environment**, and the only citation figure in this file computed from primary bibliographic data is still the OpenAlex 2-year mean citedness of 6.14. A human author with institutional access should confirm the 2025 JIF and quartile before relying on them. |
 | **JCR SUBJECT CATEGORY** | Chemistry, Analytical | Category assignment consistent across SCImago and the journal's scope; JCR listing itself not verified |
 | **VERIFIED REVIEW/DECISION TIMELINE** | Not verified. The publisher's "time to first decision" figure is on a ScienceDirect page that refused automated access. | **Unverified** |
-| **VERIFIED ACCEPTANCE TIMELINE** | **Median 61 days from receipt to acceptance** (IQR 45–83; mean 66.9; 64.6 % of articles ≤ 72 days; 49.2 % ≤ 60 days; 7.1 % ≤ 30 days), measured on **n = 899 research articles published in 2026** that carried both dates (900 retrieved, 899 dated) | **Measured from primary data** by `code/scripts/journal_timing.py` using publisher-deposited `received` and `accepted` dates in PubMed. The sample was enlarged from 200 to 900 articles on 2026-12-23 after the fetch was fixed to batch identifiers; the earlier 200-article estimate was 66 days, so the larger sample moved the median down, not up. Raw output: `journal_timing_2026.csv`. See caveats below. |
+| **VERIFIED ACCEPTANCE TIMELINE** | **Median 61 days from receipt to acceptance** (IQR 45–83; mean 66.9; 64.6 % of articles ≤ 72 days; 49.2 % ≤ 60 days; 7.1 % ≤ 30 days), measured on **n = 899 research articles published in 2026** that carried both dates (900 retrieved, 899 dated) | **Measured from primary data** by `code/scripts/journal_timing.py` using publisher-deposited `received` and `accepted` dates in PubMed. The sample was enlarged from 200 to 900 articles on 2026-12-23 after the fetch was fixed to batch identifiers; the earlier 200-article estimate was 66 days, so the larger sample moved the median down, not up. Raw output: `journal_timing_2026.csv`. **Re-measured on 2026-12-24** on a fresh PubMed fetch, which reproduced every figure in this row exactly: median 61, IQR 45-83, mean 66.9, 64.6 % within 72 days, n = 899 of 900. Four other candidates moved by a day or two over the same interval as PubMed gained records, and the comparison table was regenerated from the new file. See caveats below. |
 | **APC** | Not verified. *Analytica Chimica Acta* is a hybrid subscription journal; publishing under the subscription model carries no charge, and an optional open-access APC applies. The current APC figure could not be retrieved (ScienceDirect refused automated access). | **Unverified** — must be checked by the authors before submission |
 | **SCOPE FIT** | Strong. The journal has a standing chemometrics/data-analysis remit and publishes method and critical-evaluation papers on multivariate calibration and model validation. | Verified by inspecting its own recent output (below) |
 | **RESEARCH FIT** | Strong — see "Evidence of research fit" | Verified |
@@ -23,8 +23,13 @@ The brief required a reputable, non-MDPI, Q1-class journal with a **final accept
 time under 72 days**, with higher impact factor preferred, and with genuine scope fit.
 Scope fit was treated as a hard constraint.
 
-Seventeen journals were measured for actual receipt-to-acceptance time (not time to
-first decision) and a further ~30 were screened earlier. Among journals whose scope
+Eighteen journals were put through the receipt-to-acceptance measurement (not time to
+first decision) and a further ~30 were screened earlier. Fifteen returned enough dated
+articles to be timed; *Analyst* is indexed but carries no usable dates, and the two
+journals closest on scope, the *Journal of Chemometrics* and *Chemometrics and
+Intelligent Laboratory Systems*, are not indexed in PubMed at all. All eighteen appear
+in `journal_timing_2026.csv`, including those that could not be timed, so the file
+records what was checked rather than only what succeeded. Among journals whose scope
 genuinely covers chemometric methodology for instrumental analytical data,
 *Analytica Chimica Acta* had the **shortest measured median acceptance time**
 (61 days) combined with the **highest citation metric** (OpenAlex 2-year mean
@@ -37,8 +42,8 @@ The nearest competitors on timing are *Archives of Toxicology* (63 days, n = 328
 (69 days, n = 894) and *Talanta* (71 days, n = 899). The first and third were rejected on
 scope: neither publishes cross-validation methodology for instrumental calibration. The
 second and fourth are in scope but both slower and, for *Talanta*, lower on the citation
-metric. The remaining candidates are far slower: *Food Chemistry* 188 days and
-*Artificial Intelligence in Medicine* 247 days, with 1.0 % and 0.0 % respectively inside
+metric. The remaining candidates are far slower: *Food Chemistry* 187.5 days and
+*Artificial Intelligence in Medicine* 245 days, with 1.1 % and 0.0 % respectively inside
 the 72-day ceiling.
 
 Critically, the two journals that are *topically closest* — *Journal of Chemometrics*

@@ -75,6 +75,7 @@ Stages can be run selectively with `--stages`, in this order:
 | `cost` | timing of the matrix and of each rule | `cost.json` |
 | `posthoc` | analyses that re-use the stored matrices and refit nothing | `alpha_sweep.csv`, `group_count_sweep.csv`, `instability_rank.csv`, `headroom.csv`, `separation.csv`, `analytical_context.csv` |
 | `stats` | all inference | `statistics.json` |
+| `recheck` | recomputes the headline numbers from the stored matrices with independent code and fails if they disagree | console only |
 | `figures` | every figure and table | `figures/`, `tables/` |
 
 A long run **resumes**: if a problem's stored matrices are already complete, the rules are
@@ -133,7 +134,7 @@ Table 1), and those that appear only in the supplementary material carry an `S`
 python -m pytest tests -q
 ```
 
-84 tests covering the preprocessing identities (SNV, MSC, derivatives, and the
+110 tests covering the preprocessing identities (SNV, MSC, derivatives, and the
 train-only MSC reference), the equality between per-sample and aggregate losses, the
 balanced-loss invariance, the properties of the effective candidate count, the behaviour
 of every selection rule at its limits, and the exactness of the oracle and of the
