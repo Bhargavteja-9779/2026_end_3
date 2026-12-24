@@ -134,7 +134,7 @@ Table 1), and those that appear only in the supplementary material carry an `S`
 python -m pytest tests -q
 ```
 
-110 tests covering the preprocessing identities (SNV, MSC, derivatives, and the
+112 tests covering the preprocessing identities (SNV, MSC, derivatives, and the
 train-only MSC reference), the equality between per-sample and aggregate losses, the
 balanced-loss invariance, the properties of the effective candidate count, the behaviour
 of every selection rule at its limits, and the exactness of the oracle and of the
