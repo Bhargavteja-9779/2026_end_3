@@ -401,3 +401,41 @@ every paragraph in the submitted files was at the same level: Word's navigation 
 empty, and the converters a production editor runs saw one flat list. **Fixed** by setting
 an outline level on each heading, which adds the structure without changing how anything
 looks: 40 headings in the manuscript, 11 in the supplement.
+
+## F40 — The manuscript printed plotting markup as text (serious)
+
+Three labels were written as matplotlib mathtext for the figures and then reused as
+table headers and row labels, where nothing interprets them. The submitted manuscript
+read:
+
+- Table 4, column heading: `Effect size $r_{rb}$`
+- Table 5, row label: `− heteroscedastic $\sigma_k$`
+- Table 5, row label: `− effective $K$`
+
+A referee opening the file sees raw markup in a journal table, which reads as a document
+assembled without being looked at — and, this round, it was. Nothing in the repository
+could catch it: every number in those rows is correct and traceable, and the string is a
+label, not a value.
+
+**Fixed** at the point every table cell passes through, by rendering mathtext as Unicode
+when writing to the documents while the figures keep the markup they need: the headings
+now read "Effect size (rank-biserial r)", "− heteroscedastic σₖ" and "− effective K". The
+rank-biserial header was also renamed rather than transliterated, because "r_rb" is no
+clearer in a table than the markup was. The document guard now refuses any file
+containing mathtext, and two tests cover the translation and the built files.
+
+## What this round says about the checks
+
+Rounds 11 to 13 found twenty-three defects. Not one was a wrong number. They were: a
+figure on the wrong scale, a figure of a population the text had stopped describing, a
+section quoting the wrong tier, four rules hidden under one curve, colours that repeated,
+titles that collided, a benchmark missing from the overview, one word naming two
+populations, a stale hand-typed sentence, documents with no outline, and plotting markup
+printed as text.
+
+The repository's checks verify that every number traces to a result file, that every
+cross-reference resolves, and that the recomputation agrees. All of them passed through
+every one of these. The lesson for the remaining work is that the checks cover the
+arithmetic completely and the presentation not at all, and the only instrument for the
+second is reading the artefact a referee will read: the rendered figure, the rendered
+table, the built document.

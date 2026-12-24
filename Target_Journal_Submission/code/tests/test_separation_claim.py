@@ -107,3 +107,41 @@ def test_no_internal_keys_reach_the_documents():
             text += "\n" + " ".join(c.text for r in tb.rows for c in r.cells)
         found = sorted(k for k in keys if k in text)
         assert not found, f"{os.path.basename(path)} contains {found}"
+
+
+def test_no_mathtext_reaches_the_documents():
+    """Matplotlib markup must not be printed literally in a submitted file.
+
+    Axis labels written for the figures were reused as table headers and row
+    labels, so the manuscript printed "$\\sigma_k$" and "$r_{rb}$" verbatim.
+    """
+    import re
+    import docx
+    root = os.path.join(os.path.dirname(__file__), "..", "..")
+    files = [os.path.join(root, "manuscript", "manuscript.docx"),
+             os.path.join(root, "manuscript", "cover_letter.docx"),
+             os.path.join(root, "supplementary", "supplementary_material.docx")]
+    pat = re.compile(r"\$[^$]{1,40}\$")
+    found = []
+    for f in files:
+        if not os.path.exists(f):
+            continue
+        d = docx.Document(f)
+        chunks = [p.text for p in d.paragraphs]
+        for tb in d.tables:
+            for r in tb.rows:
+                chunks += [c.text for c in r.cells]
+        for t in chunks:
+            if "\\" in t or pat.search(t or ""):
+                found.append((os.path.basename(f), t.strip()[:70]))
+    assert not found, f"mathtext or a stray backslash in a document: {found[:4]}"
+
+
+def test_demath_renders_the_markup_the_figures_use():
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+    from build_manuscript import demath
+    assert demath("$\\sigma_k$") == "\u03c3\u2096"
+    assert demath("$\\mu_k$ vs $\\sigma_k^2$") == "\u03bc\u2096 vs \u03c3\u2096\u00b2"
+    assert demath("$R^2$") == "R\u00b2"
+    assert demath("plain 10$") == "plain 10$"
+    assert demath("$\\rho$") == "\u03c1"

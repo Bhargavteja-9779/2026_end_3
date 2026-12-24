@@ -627,7 +627,7 @@ def tables(st: Dict, inv: Dict, df: pd.DataFrame, dec: pd.DataFrame,
     _write_table(rows, ["Selection rule", "Mean deployment loss [95% CI]",
                         "Mean optimism [95% CI]", "Runs reporting optimistically",
                         "Interval coverage [95% CI]", "p (Wilcoxon)", "p (Holm)",
-                        "Effect size $r_{rb}$"],
+                        "Effect size (rank-biserial r)"],
                  os.path.join(tabdir, "table4_main_comparison"),
                  "Deployment loss, optimism and interval coverage per "
                  "selection rule, paired over "

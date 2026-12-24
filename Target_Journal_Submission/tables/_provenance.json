@@ -3,6 +3,6 @@
   "results_dir": "/home/user/2026_end_3/Target_Journal_Submission/results",
   "n_units": 38,
   "n_candidates_note": "see dataset_inventory.json for per-problem grids",
-  "written_utc": "2026-12-24T06:41:24+00:00",
-  "git_commit": "a7634886db9718b5701b68a823161313f340ce72"
+  "written_utc": "2026-12-24T06:52:36+00:00",
+  "git_commit": "5bd8cbe9511419cfe5419be9d48a88bc275cfbff"
 }

@@ -209,6 +209,52 @@ def caption(doc, text, size=11):
     return p
 
 
+_GREEK = {
+    "alpha": "\u03b1", "beta": "\u03b2", "gamma": "\u03b3", "delta": "\u03b4",
+    "epsilon": "\u03b5", "kappa": "\u03ba", "lambda": "\u03bb", "mu": "\u03bc",
+    "rho": "\u03c1", "sigma": "\u03c3", "tau": "\u03c4", "phi": "\u03c6",
+    "chi": "\u03c7", "psi": "\u03c8", "omega": "\u03c9", "Delta": "\u0394",
+    "Sigma": "\u03a3", "Omega": "\u03a9", "times": "\u00d7", "leq": "\u2264",
+    "geq": "\u2265", "approx": "\u2248", "pm": "\u00b1", "sqrt": "\u221a",
+    "infty": "\u221e", "cdot": "\u00b7",
+}
+_SUB = {"0": "\u2080", "1": "\u2081", "2": "\u2082", "3": "\u2083",
+        "4": "\u2084", "5": "\u2085", "6": "\u2086", "7": "\u2087",
+        "8": "\u2088", "9": "\u2089", "a": "\u2090", "e": "\u2091",
+        "i": "\u1d62", "j": "\u2c7c", "k": "\u2096", "n": "\u2099",
+        "g": "\u1d67", "r": "\u1d63", "t": "\u209c", "u": "\u1d64"}
+_SUP = {"0": "\u2070", "1": "\u00b9", "2": "\u00b2", "3": "\u00b3"}
+
+
+def demath(text) -> str:
+    """Render matplotlib mathtext as plain Unicode.
+
+    Axis labels written for the figures were reused as table headers and row
+    labels, where nothing interprets them: the submitted document printed
+    "$\\sigma_k$" and "$r_{rb}$" literally. Figures keep the mathtext; the
+    documents get this.
+    """
+    s = str(text)
+    if "$" not in s:
+        return s
+    def _one(m):
+        body = m.group(1)
+        for name, ch in _GREEK.items():
+            body = re.sub(r"\\" + name + r"(?![A-Za-z])", ch, body)
+        def _script(mm, table):
+            inner = mm.group(1) or mm.group(2) or ""
+            if inner and all(c in table for c in inner):
+                return "".join(table[c] for c in inner)
+            return ("_" if table is _SUB else "^") + inner
+        body = re.sub(r"_\{([^{}]*)\}|_(\w)",
+                      lambda mm: _script(mm, _SUB), body)
+        body = re.sub(r"\^\{([^{}]*)\}|\^(\w)",
+                      lambda mm: _script(mm, _SUP), body)
+        return body.replace("\\,", " ").replace("{", "").replace("}", "")
+    s = re.sub(r"\$([^$]*)\$", _one, s)
+    return s.replace("\\", "")
+
+
 def add_table(doc, rows, header, caption_text, number, font=9,
               col_widths=None, label=None):
     caption(doc, f"**{label or f'Table {number}'}.** {caption_text}")
@@ -221,7 +267,7 @@ def add_table(doc, rows, header, caption_text, number, font=9,
         p = hdr[i].paragraphs[0]
         p.paragraph_format.line_spacing = 1.0
         p.paragraph_format.space_after = Pt(0)
-        r = p.add_run(str(htext))
+        r = p.add_run(demath(htext))
         r.bold = True
         r.font.name = SERIF
         r.font.size = Pt(font)
@@ -232,7 +278,7 @@ def add_table(doc, rows, header, caption_text, number, font=9,
             p = cells[i].paragraphs[0]
             p.paragraph_format.line_spacing = 1.0
             p.paragraph_format.space_after = Pt(0)
-            r = p.add_run(str(val))
+            r = p.add_run(demath(val))
             r.font.name = SERIF
             r.font.size = Pt(font)
     if col_widths:
@@ -529,7 +575,11 @@ def main():
     bad = []
     patterns = [re.escape("{'"), re.escape("': '"),
                 r"\bn/a\b", r"\bNone\b", r"\bnan\b", r"\binf\b",
-                r"\bdict_\w+", r"<[a-z]+ object at 0x"]
+                r"\bdict_\w+", r"<[a-z]+ object at 0x",
+                # Matplotlib mathtext. Labels written for the figures were
+                # reused as table headers and row labels, where nothing
+                # interprets them, and the document printed the markup.
+                r"\$[^$]*\\[A-Za-z]+[^$]*\$", r"\$[^$\s]{1,30}\$"]
     for pat in patterns:
         m = re.search(pat, doc_text)
         if m:

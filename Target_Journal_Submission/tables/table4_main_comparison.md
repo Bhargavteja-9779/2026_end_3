@@ -1,6 +1,6 @@
 **Deployment loss, optimism and interval coverage per selection rule, paired over 38 held-out deployment groups. p-values compare each rule with the cross-validated minimum, which is current practice. An em dash in the test columns means the rule selected the identical pipeline on every unit, so every paired difference is exactly zero and no paired test exists.**
 
-| Selection rule | Mean deployment loss [95% CI] | Mean optimism [95% CI] | Runs reporting optimistically | Interval coverage [95% CI] | p (Wilcoxon) | p (Holm) | Effect size $r_{rb}$ |
+| Selection rule | Mean deployment loss [95% CI] | Mean optimism [95% CI] | Runs reporting optimistically | Interval coverage [95% CI] | p (Wilcoxon) | p (Holm) | Effect size (rank-biserial r) |
 |---|---|---|---|---|---|---|---|
 | CV argmin (current practice) | 0.1830 [0.1388, 0.2295] | +0.0285 [-0.0081, +0.0706] | 39% | — | — | — | — |
 | 1-SE rule | 0.1839 [0.1425, 0.2280] | +0.0088 [-0.0252, +0.0479] | 45% | — | 0.3669 | 1.0000 | +0.18 |
