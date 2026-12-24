@@ -8,8 +8,12 @@ Set up 2026-12-24. Journal profile: `reviews/journal_profile.md` (19 real papers
 *Analytica Chimica Acta*, 2 read in full, the rest by abstract; the Guide for Authors and
 all ScienceDirect full text were unreachable, and the journal publishes no review reports).
 
-Agent definitions are in `.claude/agents/`. They load as named types only after a restart,
-so the same roles are being run as general-purpose subagents with the role brief inlined.
+Agent definitions are in `.claude/agents/`; they are now loaded and are being run as named
+agent types, one reviewer per round, each without sight of earlier reviews.
+
+**Interruption on 2026-12-24.** The first attempt at round 1 stopped partway when the
+session hit its five-hour usage limit; it had written no report. It was relaunched after
+the limit reset. No partial review was kept.
 
 | Round | Reviewer | Report | Response | Status |
 |---|---|---|---|---|
