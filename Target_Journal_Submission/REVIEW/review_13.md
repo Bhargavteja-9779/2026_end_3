@@ -153,3 +153,69 @@ within minutes of being written.
 | Table 4 against Section 4.4 | current practice 0.1830 in both; 0.0149 advantage reconciles |
 | `nan` in any shipped table | none |
 | Internal rule or problem keys in any document | none |
+
+---
+
+## Second pass: Sections 4.9 to 6 and the limitations
+
+## F25 — The headroom analysis equated two different aggregations (serious)
+
+Section 4.10 stated the apparent headroom as 28.3 % of current practice's loss, the
+attainable part as 17.4 % "(2.8434 loss units [0.9064, 5.2100] in the pooled mixed units)",
+and the remainder as the oracle's own selection luck, over "n = 81 deployment groups".
+Three things were wrong with that.
+
+The percentages are a mean of per-unit ratios; the raw figure 2.8434 is a mean of raw
+differences, and its ratio to the current-practice mean quoted in the next sentence
+(11.5937) is **24.5 %**, not 17.4 %. The parenthesis therefore presented one aggregation as
+an expression of the other, and a reader who divided would have got a third number. The
+percentages are also computed over the **78** units with a non-zero denominator, not the
+81 the sentence quotes — Section 4.1 makes exactly that distinction for its own relative
+figures, and this section did not. And 17.4 + 11.0 = 28.4 against a stated 28.3, which is
+only display rounding but invites the subtraction.
+
+**Fixed.** The paragraph now says that each unit's headroom is divided by what current
+practice achieved on that same unit before averaging, names the count that applies to the
+relative figures, and then gives the other aggregation explicitly — ratio of means, 24.5 %,
+with the raw figure attached to it where it belongs — noting that the conclusion does not
+turn on the choice. `report_values.py` computes both and the denominator count.
+
+## F26 — Four generated lists read as comma-separated data rather than prose
+
+"The seed therefore reaches the result only through the subsample, and on Austrian SOC,
+multi-instrument SERS it does." Three more sentences had the same shape, including the one
+naming the rules excluded from the omnibus test and the one naming the family that needs no
+test. All four were built by joining names with ", ".
+
+**Fixed** with a single `_and_list` helper used by every list the manuscript writes into
+prose, so two names take "and" and longer lists take a final "and".
+
+## F27 — A sentence began with a numeral, which Elsevier style disallows
+
+Section 4.12 opened "11 analyses test whether the conclusions depend on contestable design
+choices". The dataset entries of Section 3.1 had the same shape in a milder form, as a
+label closed by a full stop followed by a count: "Multi-instrument SERS. 1600 samples, ...".
+
+**Fixed**: the count is spelled ("Eleven analyses"), the dataset label now takes a colon,
+and the build scans the rendered document for a sentence beginning with a digit, skipping
+matches that follow one of the abbreviations this paper ends with a full stop (Fig., Eq.,
+Table, and the rest) so that "Fig. 2 shows" is not flagged.
+
+## Sections read and found sound
+
+Sections 4.9, 4.11, 4.13, 4.14, 6 and the whole of Section 5 were read closely in this pass
+and needed no change. Three things are worth recording as checked rather than silent:
+
+- **Section 4.9** quotes interval widths pooled across problems on different scales and
+  says so in the sentence that follows, and separately notes that coverage, being a
+  proportion, carries no such caveat. That is the right treatment and it is already there.
+- **Section 4.11** explains the ablation in terms of what each component does rather than
+  only reporting that it changed nothing, which is what rules out an implementation defect
+  as the explanation for the null result.
+- **Section 5** is unusually candid for a limitations section: it states that K_eff cannot
+  be compared across studies with different G, that the NeoSpectra group assignment is a
+  decision not forced by the data, that one baseline is an approximation of a published
+  method, that no figure is given in concentration units because the predictions needed to
+  back-transform honestly were not retained, and that convolutional networks on raw spectra
+  are an open question the framework can answer and this study does not. Nothing in it
+  overstates what was done.

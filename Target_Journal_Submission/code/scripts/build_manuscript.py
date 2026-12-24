@@ -491,6 +491,25 @@ def main():
     doc_text = "\n".join(p.text for p in doc.paragraphs)
     for tb in doc.tables:
         doc_text += "\n" + " ".join(c.text for r in tb.rows for c in r.cells)
+    # Elsevier style does not allow a sentence to begin with a numeral. The
+    # abbreviations this paper uses end in a full stop ("Fig. 2 shows"), so the
+    # test ignores a match whose preceding token is one of them.
+    _ABBR = ("Fig.", "Figs.", "Eq.", "Eqs.", "Table", "Tables", "Section",
+             "Sections", "Ref.", "Refs.", "No.", "vs.", "cf.", "approx.")
+    digit_starts = []
+    for m in re.finditer(r"(?:(?<=[.!?])\s+|^)([0-9][0-9.,]*\s+[a-z])",
+                         doc_text, re.M):
+        head = doc_text[max(0, m.start() - 24):m.start()].rstrip()
+        if any(head.endswith(a) for a in _ABBR):
+            continue
+        digit_starts.append(doc_text[max(0, m.start() - 40):m.start() + 40])
+    if digit_starts:
+        raise SystemExit(
+            "[manuscript] a sentence begins with a numeral, which the "
+            "journal's style does not allow:\n  "
+            + "\n  ".join("\u2026" + d + "\u2026" for d in digit_starts[:6]) +
+            "\nSpell the number, or recast the sentence.")
+
     bad = []
     patterns = [re.escape("{'"), re.escape("': '"),
                 r"\bn/a\b", r"\bNone\b", r"\bnan\b", r"\binf\b",

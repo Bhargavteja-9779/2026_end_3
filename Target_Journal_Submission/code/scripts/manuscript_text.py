@@ -175,6 +175,23 @@ _WORDS = {1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six",
           20: "Twenty"}
 
 
+def _and_list(items) -> str:
+    """Join names as English prose rather than as a comma-separated list.
+
+    A generated list of two problem names was printed "on A, B it does", which
+    reads as a defect in the sentence. Any list of names the manuscript writes
+    into prose goes through this.
+    """
+    items = [str(i) for i in items if str(i).strip()]
+    if not items:
+        return ""
+    if len(items) == 1:
+        return items[0]
+    if len(items) == 2:
+        return f"{items[0]} and {items[1]}"
+    return ", ".join(items[:-1]) + f" and {items[-1]}"
+
+
 def _word(n: int) -> str:
     """Spell a small count, so that a count never has to be typed by hand."""
     return _WORDS.get(int(n), str(int(n)))
@@ -950,7 +967,7 @@ def data_text(V):
                      "against a pooled standard deviation of "
                      f"{la.get('target_pooled_sd', float('nan')):.3f}.")
         lines.append(
-            f"**{nm}.**{cite} {s['n_samples']} samples, {s['n_features']} "
+            f"**{nm}:**{cite} {s['n_samples']} samples, {s['n_features']} "
             f"variables, {s['n_groups']} deployment groups defined by "
             f"{s['group_meaning']}; licence {s['source']['license']}; "
             f"DOI {s['source']['doi']}. " + _separation_sentence(la) + extra)
@@ -1413,7 +1430,7 @@ def results_e4(V):
         f"{f['k']} rules that can differ and gave "
         f"\u03c7\u00b2 = {f['stat']} (p {f['p']}, n = {f['n']} units). The "
         "rules excluded as duplicates were "
-        + (", ".join(_name(r) for r in V.get("omnibus_duplicates", []))
+        + (_and_list(_name(r) for r in V.get("omnibus_duplicates", []))
            or "none") + ".",
     ]
     unchanged = [r for r in ("tt_correct", "bbc_sample", "bbc_group",
@@ -1422,7 +1439,7 @@ def results_e4(V):
     if unchanged:
         out.append(
             "The first family needs no test. The "
-            + ", ".join(_name(r) for r in unchanged)
+            + _and_list(_name(r) for r in unchanged)
             + " selected exactly the same pipeline as the cross-validated "
             "minimum in every one of the held-out groups, because all of them "
             "adjust the reported number and none re-ranks the candidates. "
@@ -1720,7 +1737,7 @@ def results_power(V):
             for k in und)
         out.append(
             ("For " if many else "For the ")
-            + ", ".join(_name(k) for k in und)
+            + _and_list(_name(k) for k in und)
             + (" no effect was detectable at all, because they change" if many
                else " no effect was detectable at all, because it changes")
             + " the selection on too few deployment groups"
@@ -2019,12 +2036,20 @@ def results_headroom(V):
         f"gives an attainable loss over n = {hr['n']} deployment groups that "
         "is best stated as a fraction of what current practice achieves, "
         "because this analysis runs over every prediction problem and those "
-        "problems are on different scales. The apparent headroom is "
+        "problems are on different scales. Each unit's headroom is therefore "
+        "divided by what current practice achieved on that same unit before "
+        f"averaging, over the {hr.get('n_rel', hr['n'])} units whose "
+        "denominator is non-zero. The apparent headroom is "
         f"{hr['pct_naive']} % of current practice's loss; the attainable part "
-        f"of it is {hr['pct_attainable']} % ({hr['headroom_attainable']} loss "
-        f"units {hr['attainable_ci']} in the pooled mixed units), and the "
-        f"remaining {hr['pct_luck']} % is the oracle's own selection luck. The "
-        "three pooled means behind those fractions, in mixed units, are "
+        f"of it is {hr['pct_attainable']} % and the remaining "
+        f"{hr['pct_luck']} % is the oracle's own selection luck. Averaging the "
+        "losses first and dividing afterwards, which weights the problems with "
+        "the largest numerical losses most heavily, puts the attainable part "
+        f"at {hr.get('pct_attainable_pooled', 'n/a')} % instead - "
+        f"{hr['headroom_attainable']} loss units {hr['attainable_ci']} in the "
+        "pooled mixed units - so the conclusion does not turn on which "
+        "aggregation is used. The three pooled means behind that second "
+        "figure, in mixed units, are "
         f"{hr['loss_oracle_split_half']} for the split-half oracle, "
         f"{hr['loss_oracle_full']} for the naive oracle and "
         f"{hr['loss_cv_argmin']} for current practice.",
@@ -2105,7 +2130,8 @@ def results_robust(V):
                                      "admissible deterministic rule, which "
                                      "moves about half of them",
     }
-    out = [f"{len(rb)} analyses test whether the conclusions depend on "
+    out = [f"{_word(len(rb)).capitalize()} analyses test whether the "
+           "conclusions depend on "
            "contestable design choices: " + "; ".join(
                labels.get(v, v) for v in rb) + ". Table S6 gives the full "
            "figures for each."]
@@ -2349,14 +2375,14 @@ def limitations_text(V):
            f"{V['seed_sd_max']} loss units"
            if "seed_sd_max" in V else "")
         + (". On "
-           + ", ".join(_pname(k)
+           + _and_list(_pname(k)
                        for k in V.get("seed_problems_deterministic", []))
            + " it was exactly zero, which is expected rather than suspicious: "
              "that library is small enough to be used whole, so no subsample "
              "is drawn, and the selection rules read a leave-one-group-out "
              "matrix that the data fix completely. The seed therefore reaches "
              "the result only through the subsample, and on "
-           + ", ".join(_pname(k)
+           + _and_list(_pname(k)
                        for k in V.get("seed_problems_varying", []))
            + " it does."
            if V.get("seed_problems_deterministic") else "")

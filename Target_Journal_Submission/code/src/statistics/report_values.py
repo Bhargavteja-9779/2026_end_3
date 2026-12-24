@@ -717,11 +717,23 @@ def collect(results_dir: str) -> Dict[str, object]:
                  "headroom_naive", "headroom_attainable", "oracle_selection_luck"]
             }
             V["headroom"]["n"] = int(len(hr))
+            # The relative figures are a mean of per-unit ratios, so units
+            # whose denominator is zero drop out of them and the count differs
+            # from the count behind the raw means. Section 4.1 states that
+            # distinction for its own relative figures; this one did not, and
+            # quoted the larger count beside the percentages.
+            _den = hr["loss_cv_argmin"].to_numpy(dtype=float)
+            V["headroom"]["n_rel"] = int(np.isfinite(
+                np.where(_den != 0, _den, np.nan)).sum())
             def _rel(col):
                 r = (hr[col] / hr["loss_cv_argmin"]).to_numpy(dtype=float)
                 r = r[np.isfinite(r)]
                 return _fmt(float(100 * r.mean()), 1) if r.size else "n/a"
             V["headroom"]["pct_attainable"] = _rel("headroom_attainable")
+            _cp = float(hr["loss_cv_argmin"].mean())
+            if _cp:
+                V["headroom"]["pct_attainable_pooled"] = _fmt(
+                    100 * float(hr["headroom_attainable"].mean()) / _cp, 1)
             V["headroom"]["pct_naive"] = _rel("headroom_naive")
             V["headroom"]["pct_luck"] = _rel("oracle_selection_luck")
             lo, hi = boot(hr["headroom_attainable"])
